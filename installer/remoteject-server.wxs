@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Remoteject server as an MSI, built by make-release.ps1 with WiX 5 and its firewall extension.
+  Variables: Version, Scope (perUser | perMachine), Src (folder with remoteject-server.exe and the texts), Icon
+    perUser:    %LOCALAPPDATA%\Programs\Remoteject-Server, started from the start menu in a console window,
+                data in the subfolder data
+    perMachine: Program Files\Remoteject-Server as the Windows service "RemotejectServer" (LocalService),
+                settings and data in %ProgramData%\Remoteject-Server, firewall rule for the program
+  Never change the UpgradeCodes.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
+  <?if $(Scope) = "perMachine" ?>
+  <?define UpgradeCode = "3CC4F99A-20FF-46C5-A94C-ECCC442E9A54" ?>
+  <?define Title = "Remoteject-Server" ?>
+  <?else?>
+  <?define UpgradeCode = "D6386612-006D-48DD-820F-1936A3DF5064" ?>
+  <?define Title = "Remoteject-Server (user)" ?>
+  <?endif?>
+
+  <Package Name="$(Title)" Manufacturer="DarkParad0xum" Version="$(Version)" UpgradeCode="$(UpgradeCode)"
+           Scope="$(Scope)" Language="1033" Codepage="1252" Compressed="yes">
+    <SummaryInformation Description="Remoteject-Server" Manufacturer="DarkParad0xum" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of the Remoteject server is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="remoteject.ico" SourceFile="$(Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="remoteject.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/DarkParad0xum/Remoteject" />
+
+    <?if $(Scope) = "perMachine" ?>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Remoteject-Server" />
+    </StandardDirectory>
+    <?else?>
+    <!-- Program Files is not redirected for per-user installations, so the folder is spelled out -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Remoteject-Server" />
+      </Directory>
+    </StandardDirectory>
+    <?endif?>
+
+    <?if $(Scope) = "perMachine" ?>
+    <!-- If an error ends the service (port still in use, network not up yet), Windows restarts it: twice after one
+         minute, then after five. failureflag: also when it ends itself with an error. With sc.exe, because
+         ServiceConfigFailureActions of the Windows Installer is unreliable. If this fails, the installation goes on. -->
+    <CustomAction Id="Restart" Directory="INSTALLFOLDER" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]sc.exe&quot; failure RemotejectServer reset= 86400 actions= restart/60000/restart/60000/restart/300000" />
+    <CustomAction Id="RestartOnError" Directory="INSTALLFOLDER" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="&quot;[System64Folder]sc.exe&quot; failureflag RemotejectServer 1" />
+    <InstallExecuteSequence>
+      <Custom Action="Restart" After="InstallServices" Condition="NOT REMOVE" />
+      <Custom Action="RestartOnError" After="Restart" Condition="NOT REMOVE" />
+    </InstallExecuteSequence>
+    <?endif?>
+
+    <ComponentGroup Id="Program" Directory="INSTALLFOLDER">
+      <Component Id="Exe">
+        <File Id="ServerExe" Source="$(Src)\remoteject-server.exe" KeyPath="yes" />
+        <RemoveFolder Id="RmInstall" On="uninstall" />
+        <?if $(Scope) = "perMachine" ?>
+        <ServiceInstall Id="Service" Name="RemotejectServer" DisplayName="Remoteject-Server"
+                        Description="Remoteject server: keeps Remoteject databases in one place. Settings in %ProgramData%\Remoteject-Server\remoteject-server.conf"
+                        Type="ownProcess" Start="auto" ErrorControl="normal"
+                        Account="NT AUTHORITY\LocalService" Arguments="--service" Vital="yes" />
+        <ServiceControl Id="ControlService" Name="RemotejectServer" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+        <fw:FirewallException Id="Firewall" Name="Remoteject-Server" Description="Remoteject server (inbound)"
+                              Program="[#ServerExe]" Scope="any" IgnoreFailure="yes" />
+        <?endif?>
+      </Component>
+      <File Id="Changelog" Source="$(Src)\CHANGELOG.md" />
+      <File Id="Manual" Source="$(Src)\MANUAL-SERVER.txt" />
+      <File Id="Liesmich" Source="$(Src)\LIESMICH-SERVER.txt" />
+      <File Id="Licenses" Source="$(Src)\LICENSES.txt" />
+      <!-- Program files that the server hands out as an update -->
+      <File Id="UpdateJson" Subdirectory="client" Source="$(Src)\client\update.json" />
+      <File Id="UpdateExe" Subdirectory="client" Source="$(Src)\client\Remoteject.exe" />
+      <File Id="UpdateMsi" Subdirectory="client" Source="$(Src)\client\Remoteject-system.msi" />
+    </ComponentGroup>
+
+    <?if $(Scope) = "perMachine" ?>
+    <!-- Data only for SYSTEM, administrators and the service (server-secret.bin is in there). Uninstalling keeps it. -->
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAFOLDER" Name="Remoteject-Server">
+        <Component Id="DataFolder" Guid="EABA5A01-9155-4080-9076-38203BE015B0" Permanent="yes" KeyPath="yes">
+          <CreateFolder>
+            <PermissionEx Sddl="O:BAG:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;LS)" />
+          </CreateFolder>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <?else?>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenu">
+        <!-- The console window stays open, so messages and errors can be read -->
+        <Shortcut Id="StartServer" Name="Remoteject-Server" Description="Start the Remoteject server in a console window"
+                  Target="[System64Folder]cmd.exe" Arguments="/k &quot;[#ServerExe]&quot;"
+                  WorkingDirectory="INSTALLFOLDER" Icon="remoteject.ico" />
+        <RegistryValue Root="HKCU" Key="Software\Remoteject\Installer" Name="ServerStartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <?endif?>
+
+    <Feature Id="Main" Title="Remoteject-Server">
+      <ComponentGroupRef Id="Program" />
+      <?if $(Scope) = "perMachine" ?>
+      <ComponentRef Id="DataFolder" />
+      <?else?>
+      <ComponentRef Id="StartMenu" />
+      <?endif?>
+    </Feature>
+  </Package>
+</Wix>

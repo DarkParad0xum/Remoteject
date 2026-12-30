@@ -1,0 +1,489 @@
+Remoteject: roles, reader lock, protected folders and personal area
+===================================================================
+
+Roles
+Every account of a database has a role (Security > User management…):
+- Administrator: may do everything, including accounts, Hyper-V overview (settings), external
+  applications, key sequences, icons and the name of the database.
+- Editor: creates, changes and deletes folders, connections, credentials and settings
+  profiles, in protected folders only with "may edit".
+- Reader: changes nothing except their own account (password, key file, OTP), their
+  own personal area and their own favorites, but connects with all connections they
+  can see and with the credentials of those connections.
+Favorites belong to the account alone: encrypted for that account and signed with a
+key that only the account itself knows (not the one from a start or reset password
+that an administrator has assigned). The program does not read anything another
+account slips in, not even an administrator. While a required password change is
+pending, not even the account itself changes them. With a database file without a
+server, however, anyone who may write to the file can delete other people's
+favorites or put back an older state.
+If the database is on the Remoteject server, the server checks these rules itself for
+every change, a modified program does not get around them.
+
+What the server reveals without a sign-in
+Anyone who can reach it learns its version and whether a database with a certain name
+exists. Anyone who also knows a user name gets what the program needs to sign in: the
+salt and the encrypted signing key of the account. With that, passwords can be tried
+out away from the server, where only the costly key derivation slows this down. If the
+server is on the internet, every account therefore needs a long password, better also a
+key file: without it, even the right password is of no use. OTP protects the handing out
+of the database, not against this kind of guessing. It is safest if the server can only
+be reached in your own network or over a VPN.
+With the portable version or the MSI for a single user, the data of the server is in a
+folder whose permissions the server does not change. Anyone who may read there gets the
+server keys. For permanent use, take the MSI for all users or Docker.
+
+OTP
+On the Remoteject server, the server checks the OTP code before it hands out the
+database. With a database file without a server and with the copy on the PC, only the
+program asks for the code: the file itself already opens with the account key made
+from password and key file, a modified program would get in there without a code.
+
+What the reader lock does
+Readers use passwords but do not see them (in their own personal area the lock does
+not apply, it only contains what they entered themselves):
+- Password fields, OTP secret, gateway password and the password of the SSH tunnel
+  are shown empty and locked.
+  The dialog still shows the current OTP code, the button "Copy" is grayed out there
+  like everything in the view-only dialog. Copying works in the web tab via
+  "Copy OTP code". The code expires after a short time.
+- No password appears in a command line that could be viewed in Task Manager, for
+  example. PuTTY 0.77 or later gets it through a file (-pwfile) that is deleted right
+  after the start; with an older PuTTY a reader does not connect, and neither with a
+  PuTTY command line of its own that contains -pw. TightVNC and UltraVNC get it through the
+  options file, which is also deleted again right away.
+  The built-in VNC viewer gets it inside the program itself, without a file or
+  command line, and only when the server asks for it. It has no developer tools.
+  The password of the SSH tunnel only goes to ssh.exe when it asks, once per
+  connection (see "SSH tunnel for VNC"), and so does that of the built-in SSH
+  terminal; that is why it also starts for readers (see "Built-in SSH terminal").
+- External applications with %password% do not start for readers.
+- In the web tab, "Fill user & password" is off. Fields are only filled in on the host
+  of the connection. The release build of the program has no developer tools in the web
+  tab anyway, for readers they are also switched off explicitly.
+- Anything that only passes the password to the session stays allowed: RDP, Hyper-V, key
+  sequences with [Password] and "Type password" into the session window, logging off via
+  WTS. A backup contains the database encrypted, just as it is.
+
+Where it ends
+The reader lock is a lock of the user interface. To connect, the program has to
+decrypt the passwords and keep them in memory. A reader who attaches a debugger to
+the program, reads out the memory or builds a modified program gets at every
+password they may use.
+Even without such tools there are ways the lock does not prevent:
+- TightVNC and UltraVNC can save the running session as a .vnc file, including the
+  password if wanted. It is stored there in the fixed VNC format, which can be
+  reversed with freely available tools. The built-in viewer saves nothing.
+- "Type password" and key sequences with [Password] type the password into the
+  session window. If a visible text field is open there, such as an editor in the
+  session, the password appears in it in readable form.
+- The password file for PuTTY or VNC stays in the folder Temp of the data folder for
+  up to 10 seconds. During that time, any program of the same Windows user can read it.
+- For PuTTY, an SSH key stored in the credentials is kept as a file in the folder Temp
+  of the data folder for the whole session, it is only deleted on disconnecting or
+  exiting. During that time, any program of the same Windows user can read and copy it.
+  The built-in terminal stores it encrypted (see "Built-in SSH terminal").
+- The role is stored in the database file so that the program knows it even without a
+  server. If someone raises it there, for example in the copy on the PC or in a database
+  file with an SQLite program, the program notices this from the signed changelog when
+  opening: the account is signed in as a reader, with a note in the log book. What is
+  not detected is an older copy of the file from the time when the account was still
+  allowed to do more, an account that used to have a higher role and whose latest
+  changelog entries were deleted (then the older entry counts), and anyone who computes
+  new changelog entries with a program of their own; whoever can do that gets at the
+  passwords with their own account key anyway.
+- Hyper-V: the password goes to the PowerShell process that queries the VMs as an
+  environment variable. The same Windows user can read out the environment of a
+  process, for example with Process Explorer.
+- SSH tunnel for VNC and built-in SSH terminal: the ssh configuration of the
+  Windows user applies here too.
+  Anyone who redirects the name of the server in it to a computer of their own and
+  confirms the key of that computer gets the password there in plain text.
+- If a password is part of settings that readers can see (for example in a PuTTY
+  command line of its own), they see it there.
+
+Whatever really has to stay secret does not belong in the credentials of a database that
+readers open; use an RD gateway or separate accounts for each person instead, for example.
+
+What a connection does on your own PC
+Every editor creates connections, but they run for everyone who connects:
+- A connection of the type external application starts a program. Before the first
+  start, Remoteject shows the command line (without the password) and asks, once on
+  every PC and again as soon as something about it changes. It also asks if an own
+  PuTTY command line starts another program or if PuTTY writes its log to a file that
+  does not end in .log or .txt.
+- External applications from the settings are created by an administrator and start
+  without a question. Whatever editors write into names, targets or credentials stays
+  one argument there if the placeholder is in quotation marks. If the application
+  starts a shell (cmd, PowerShell, .bat), Remoteject refuses values that contain its
+  special characters.
+- Web pages only open http and https addresses.
+- Only the host of the connection (and the others entered there) gets the basic
+  authentication of a web page, not the target of a redirect.
+- By default, RDP does not warn about an unknown server certificate, because many
+  Windows servers have a self-signed one. If you connect in networks you do not
+  trust, turn on the warning under server authentication in the RDP settings.
+
+File transfer (SFTP, FTP, FTPS, WebDAV)
+The program speaks the protocols itself, passwords do not appear in any command line
+or in the log of the tab. An SSH key stored in the credentials is kept encrypted in
+the folder Temp, as with the built-in terminal, a password next to it only counts as
+its passphrase and never goes to the server.
+An unknown SSH key or a certificate from an unknown authority is shown before the
+sign-in, a changed one with a warning. FTP and WebDAV without TLS transfer everything
+in readable form, the settings point this out.
+Files fetched for editing are kept in the folder Temp of the data folder until the tab
+is closed; after a crash, the next start removes them. Anything Windows would execute
+is never started from the server. Files dragged to Explorer are also kept in that folder
+until you exit the program.
+Here too, the reader lock only protects the password: whatever the account may do on
+the server (read, change, delete), anyone who may open the connection may do as well.
+
+Crash reports
+After a crash there is a text file under %LOCALAPPDATA%\Remoteject\crashes with
+version, time, place in the program and error message. Messages are cut off before the
+first text content so that a password never gets into them. The reports stay on this PC
+(at most the last 20), nothing is sent.
+
+SSH keys (Options > SSH keys)
+The view reads and writes files of the Windows user: the folder .ssh in their profile
+and further folders they add themselves (private and public key, .ppk, config,
+known_hosts). Deleted keys go to the recycle bin, and a backup (config.old) is made
+before every change to the config. Nothing of this is in the database, only the column
+widths and the list of further folders are in the local settings file. Passwords of keys
+are only kept in memory while a dialog is open, never in the log book or in messages. A
+private key does not leave the computer; only the public one is copied. The view is
+available to all roles, it only concerns files of this Windows user.
+
+Sign-in to the VNC server
+The built-in viewer uses the first sign-in method that the server offers and that it
+knows. Some of them send user name and password in plain text (VeNCrypt Plain, Tight
+with Unix logon). The program asks before that on every connection, even if the
+credentials are stored; the yes only applies to that one connection. It goes ahead
+without asking through an SSH tunnel that reaches all the way to the VNC server
+itself. If a server used to identify itself with a key and no longer does, "Connect
+anyway" also applies to this connection only.
+
+SSH tunnel for VNC
+The tunnel runs through ssh.exe from Windows, without an open port on the PC.
+- An unknown SSH server is always confirmed by the user, the dialog shows the text
+  from ssh. The key is remembered in the known_hosts of the Windows user. If the
+  server identifies itself differently than remembered, the connection is aborted
+  before a password is sent. An ssh configuration that switches this check off
+  (StrictHostKeyChecking no) does not apply to the tunnel.
+- Passwords do not appear in any command line, file or environment variable. ssh.exe asks
+  through a helper call of Remoteject.exe, which gets the answer from the running program
+  through a pipe. The pipe is only open to the same Windows user, only answers processes
+  of this tunnel with the matching one-time token and closes as soon as the tunnel is up.
+- The stored password answers exactly one question for it, the passphrase only the
+  question about the key entered. The dialog asks about everything else.
+- The path up to the SSH server is encrypted. If the VNC server is on another computer
+  behind it, the stretch to that computer is not.
+
+Built-in SSH terminal
+The terminal in the tab starts ssh.exe from Windows in a pseudo console, with the same
+fixed options as the SSH tunnel: an unknown server is confirmed by the user, a changed
+key aborts before a password is sent.
+- As with the tunnel, password and passphrase only go to ssh.exe through the helper call
+  of Remoteject.exe (pipe only for the same Windows user, answer only to processes of
+  this session with the matching one-time token), never through a command line, file,
+  environment variable or the terminal itself. The stored password answers exactly one
+  question for it, a dialog asks about everything else. With a key file, it is the
+  passphrase of that file and never goes to the server. Once ssh.exe has ended, the pipe
+  is closed too, even if the tab stays open with an error message.
+- ssh.exe cannot read PuTTY keys (.ppk) and keys stored in the database by itself. The
+  program writes them in OpenSSH format to a file in the folder Temp of the data
+  folder, encrypted with a random one-time passphrase. That passphrase is only kept in
+  memory and goes to ssh.exe through the helper call like a password. From the moment
+  the file is created, only your own Windows user may read it. If that cannot be set
+  there (network drive, FAT), the program uses the Temp folder of the Windows user,
+  otherwise it does not connect.
+  An OpenSSH key from the database that is already encrypted is written unchanged, its
+  passphrase is the stored password. A key in the old PEM format ("BEGIN RSA PRIVATE
+  KEY") that the program cannot read is also written unchanged, which means
+  unencrypted if it has no passphrase of its own.
+- The file disappears 10 seconds after ssh.exe has received the passphrase, at the latest
+  when the tab ends or is closed (an unencrypted PEM key only then). After a crash, the
+  program deletes leftovers on the next start, in the folder Temp of the data folder; in
+  the Temp folder of the Windows user they stay until Windows or the user cleans it up.
+- The transcript (check box "Write transcript", off by default) is an unencrypted text
+  file in the data folder. It contains what was visible in the terminal, including secrets
+  shown by the server. What ssh.exe asks for through the helper call never appears in it.
+
+Protected folders: what they protect
+A protected folder (context menu "Folder permissions…", administrators only)
+has a key of its own. Encrypted with it are the folder, all folders and
+connections below it, the credentials and settings in its scope and the texts of
+the changelog entries for them.
+- Every member receives the key wrapped with their own account key, and only accounts
+  whose key is signed. Administrators are always members and may always edit in it.
+- Without the key, none of this can be read, not even with a modified program or an
+  SQLite program. The program does not show such folders anywhere.
+- On the Remoteject server, the server only accepts changes in it from members with "may
+  edit" (and administrators). Only administrators change protection and access rights.
+- Credentials and settings can only be assigned to folders and connections in their
+  scope. Anyone who can read a folder can also read its credentials, nothing gets
+  into another scope through an assignment.
+- Withdrawal: if an administrator takes someone's access rights away in the dialog,
+  the folder gets a new key in the same step, and everything in it is encrypted
+  again. If an account is blocked or is no longer an administrator, this happens in
+  two stages: all its access rights are dropped immediately (new versions of the file
+  no longer contain a key for the account, the server no longer accepts changes from
+  it there), then the folders get a new key. If a remaining member does not have a
+  signed key yet (never signed in), this second stage waits; Security >
+  User management shows this, "Renew now" tries again. On the Remoteject server, the
+  program of a signed-in administrator also catches up on this by itself.
+
+Protected folders: what they do not protect
+- An administrator sees everything except the personal areas of the others.
+- Anyone who is not a member can still see in the file that there are protected
+  folders, how many there are, where they are in the tree and how they are nested,
+  how many folders, connections, credentials and settings they contain, who is a
+  member and who may edit in them, who changed something when and what kind of
+  change it was (such as "Connection moved"). They do not see names, hosts, users,
+  passwords and the other contents.
+- A withdrawal only affects what is new. Whatever a former member already has stays
+  readable: an older copy of the file (such as the copy on the PC or a backup) along
+  with the old key wrapped in it, everything they have copied out or noted down, and
+  the log book on their own PC (which contains the names of the connections they
+  connected with, for example).
+- Until the new key is there (second stage), everything in the folder is still
+  encrypted with the old key, including what is added during this time. Anyone who
+  still has the old key can read it in every newer version of the file they get.
+  Only after the new key are they locked out of new versions.
+- Anyone who takes over the server or can change the database file cannot read what is
+  already there. They could, however, slip a member a folder key of their own: the
+  previous contents of the folder then disappear from the display, and they can read
+  whatever is added afterwards. This also applies to the personal area. If a folder is
+  suddenly empty, do not add anything to it and check the server first.
+- Credentials and settings from the root stay readable for everyone, even if they are
+  assigned in a protected folder. When a folder is protected for the first time,
+  whatever is only used inside the folder moves into its scope; whatever is also
+  used outside stays in the root, and the dialog names it.
+- Inside the folder, the roles apply as usual: a reader who is a member is subject to
+  the reader lock and its limits (above), an editor with "may edit" can redirect a
+  host and capture an inherited password that way.
+- In the program, only an administrator changes the scope of existing credentials and
+  settings. The server does not check this: an editor with "may edit" in the old and in
+  the new scope can move an entry there with a modified program.
+
+Renewing the database key: what it protects
+Security > Renew database key… (administrators only) replaces the key under which
+everything shared is encrypted (root, connections, credentials, settings) and seals
+everything again. Every active account receives the new key wrapped with its own key,
+and so does every paused one; blocked accounts receive none and lose access to the
+database until an administrator resets their password. After an account is blocked or
+removed, User management offers it.
+
+Pausing an account: what it is and what it is not
+In User management every account has a status. Blocked means: no sign-in, all access rights
+in protected folders are dropped, and when the database key is renewed, access is lost
+completely. Paused only means: no sign-in. The server turns the account away and ends an
+open session at the next request, password, OTP, key file, access rights and personal area
+stay, and it still receives new keys.
+- Pausing is no protection against someone you no longer trust: the account keeps its
+  keys, so a copy of the database on their PC stays readable. For that, block the
+  account and renew the database key.
+- You can only rely on it with the server. With a database file without a server, only the
+  program turns the account away: an open session goes on (this also applies to blocking).
+
+Renewing the database key: what it does not protect
+- Whatever a former account already has stays readable: an older copy of the file (the copy
+  on the PC, a backup) along with the old key, everything they have copied out or noted
+  down. Passwords it contained have to be changed on the systems themselves.
+- The changelog entries themselves are not rewritten, otherwise their chain would break.
+- Protected folders and personal areas keep their own keys; withdrawing access there is a
+  matter of the folder permissions (see above).
+- Accounts that have not signed in for a long time only pick up the new key at the next
+  sign-in with this program version.
+
+Changelog
+Every change to the database is recorded in the changelog, signed and chained, except for
+changes to the accounts' own settings and favorites. Security > Changelog shows it to
+administrators and checks chain and signatures. The texts name the entry and the changed
+fields, no values (only the old name after renaming), in the personal area only the
+entry. They are sealed with the key of the folder that contains the entry, anyone who
+cannot open the folder cannot read the text either. If the protection of a folder is
+lifted, its key is lost: after that nobody can read the texts from the time before any
+more, action, account and time remain. Times come from the clock of the PC that wrote the
+entry. The program only shows the changelog to administrators; action, account and time are
+stored unencrypted in the file, however, and any account of the database can read the texts
+outside protected folders with a program of its own.
+
+RustDesk address book
+Address and token are in the personal settings of the account, encrypted for that account
+like the favorites: not even an administrator can read them. A token with read permission
+for address book and devices is enough; it only needs write permission for the address book
+to add devices. It should not be allowed to do more: whoever has the token can do everything
+it may do, even without Remoteject. Remoteject itself only adds, it removes nothing, and it
+leaves whatever is already in the address book as it is. Devices and passwords from the
+address book are only kept in memory, not in the database.
+The log book of this PC names the name and ID of the devices connected and added, never
+passwords. When connecting, a password from a shared address book goes to RustDesk through
+the command line, where it is briefly visible to programs of the same user and to
+administrators of the PC; this can be switched off in the settings. Without https, token and
+passwords cross the network unencrypted.
+
+Personal area: what protects it
+Every account can create a personal area (Security > Create personal area). It is a
+protected folder with a key of its own that belongs only to its owner.
+- Only the owner receives the key, wrapped with their own signed account key. No
+  administrator receives it, it cannot be shared.
+  If an emergency key is set up, the key is also in the file wrapped for that one;
+  this can only be opened with the emergency key file (below).
+  Without the key, nothing in it can be read (folders, connections, credentials,
+  settings, the texts of the changelog entries for them), not even with a modified
+  program or an SQLite program.
+- On the Remoteject server, only the owner changes anything in the area, with any role. An
+  administrator cannot change or add anything there or give themselves access; the exceptions
+  are discarding the area of a removed account and taking it over with the emergency key
+  (below). The owner cannot be changed, and no row moves between team and area.
+- Creating, changing and restoring only work once the account has confirmed its key
+  itself, which means after its own password change. After an account is created and
+  after a password reset, the administrator knows the start password; until the
+  account changes it, the server accepts nothing for the area. It checks this against
+  the state before the upload.
+- After a reset the area is locked: the key is still wrapped with the old account
+  key, which no longer exists. The only way back is the recovery code (shown once on
+  creation and with every new key, stored nowhere) or the key file the area is bound
+  to: the one the account used when the area was last open. A new key file while it is
+  locked does not change that.
+  For both, the key of the area is also in the file, encrypted with a key that is derived
+  only from the code or from the key file. No administrator knows either of them.
+- A new recovery code and a new (or removed) key file give the area a new key:
+  everything in it is encrypted again with it, and there is a new code each time as
+  well. If the area is locked when the key file is changed, this happens on restoring:
+  it binds the area to the key file the account uses at that point, or to none; if
+  this replaces the previous binding (also after a reset without a key file), it
+  brings the new key and a new code. After that, the old code and the replaced key
+  file only open older copies of the file, and in them only the state from back then;
+  nothing that is added after the change can be read with them.
+- In the area nothing inherits from the team, and credentials and settings of the area
+  can only be assigned there. So a team entry does not get into the area through
+  inheritance, and nothing from the area has an effect in the team.
+
+Personal area: what it does not protect
+- Without the recovery code and without the key file, the area is lost after a reset,
+  nobody can open it again, not even an administrator; only a state that was already
+  stored for the emergency key can be taken over with it after the account is
+  blocked. Otherwise the only option is to discard it
+  (Security > Discard locked area) and create a new one.
+- The code and the key file each open the area on their own, without a password, for
+  anyone who also has a copy of the database (such as the copy on the PC or a backup).
+  Keep both separate from the PC. The button "Copy" puts the code on the clipboard; with
+  the clipboard history of Windows (Win+V) or its synchronization it stays there.
+- Older copies of the file keep the old state: the copy on the PC of every account,
+  backups and earlier versions on the server. Anyone who has the old code or the old
+  key file and such a copy can read the area in it as it was back then.
+- The new key does not replace the old one completely: the owner keeps the old keys so
+  that they can still read older changelog texts of their area. Anyone who only has an
+  old key can read exactly these changelog texts from before the change in newer
+  versions of the file, which were already in their old copy anyway, and nothing else.
+- An administrator sees that an account has an area, how many folders, connections,
+  credentials and settings it contains and, in the changelog, that and when something in
+  it was changed and what kind of change it was (such as "Connection created"). They do
+  not see what was changed, names, hosts, users and passwords. Security > Changelog leaves
+  these entries out and only gives their number; they are in the file itself.
+- Anyone who knows the start password after a reset can sign in as the account and
+  discard the locked area. They cannot open it without the code or key file. Discarding
+  only works after the required password change; after that the owner's password no
+  longer fits, so they notice it at the next sign-in.
+- If an administrator removes an account with an area, the program requires that the area
+  is first taken over or explicitly discarded; if it is discarded, it is permanently
+  deleted with everything in it. So the administrator can delete it, but only read it
+  with the emergency key file. Blocking and demoting leave the area in place.
+- In their own area, even readers see the passwords, the reader lock does not apply
+  there. The area does not protect against what happens on the owner's PC (log book
+  with the names of the connections, debugger, modified program).
+
+Emergency key: what it can do
+Security > Emergency key… (administrators only) sets up an emergency key for the
+company. The program writes an emergency key file (.rdpmkey) with two secret keys: one
+for which the personal areas are additionally wrapped, and one that signs a later
+change. The database only contains the public parts.
+- Every program also wraps the key of its personal area for the emergency key, after
+  the sign-in and only if this is missing or outdated. It can only be opened with the
+  emergency key file; administrators without it still see nothing.
+- Administrator signature: whoever sets up, changes or confirms the emergency key
+  again signs it with the signing key of their account. A program only stores its key
+  if this signature comes from an account that has not been removed and has a signed
+  administrator role. So anyone who can only write to the file or the server cannot
+  slip in an emergency key of their own. If the signer is removed or demoted, nobody
+  stores anything any more until another administrator signs again with "Confirm
+  again…"; this requires the current emergency key file.
+- Changing it requires the previous emergency key file, its signing key signs the new one.
+  On the Remoteject server, every change needs the valid signature of the administrator
+  who uploads it, a new key also needs the signature of the previous one; it can never be
+  removed. So an administrator without the file cannot replace it with one of their own.
+- Taking over (User management > "Take over personal area…") is only possible for
+  administrators, only for blocked accounts, only with the matching emergency key file
+  and only all or nothing; the server rejects it for active accounts. The area becomes
+  a protected folder "Taken over: Name (date)" for all administrators who are not
+  blocked, with a new key for it and everything in it, because the person who left
+  knows the old one. Nothing in it inherits from the team, including team credentials
+  through an assignment that the person built in themselves. The changelog records
+  setting up, changing, confirming, storing and taking over.
+
+Emergency key: what it cannot do
+- The emergency key file knows no rules. Anyone who has it and a copy of the database
+  (the copy on a PC, a backup) can read all areas stored for it, including those of
+  active accounts, without a changelog entry. Only the program and the server restrict
+  taking over to blocked accounts.
+  That is why the file belongs in the safe, never in the data folder and not
+  permanently on a PC.
+- Without the file there is no taking over, no changing and no confirming again.
+  A lost file cannot be replaced, and the emergency key cannot be switched off.
+  Two copies in separate places are best.
+- Only what a program has stored after the setup is available: anyone who has not
+  signed in since then has no emergency access. A locked area (after a reset) is only
+  stored after it has been restored, an outdated state is not taken over.
+- After a change, the areas of blocked accounts stay stored under the previous key,
+  because these accounts no longer sign in. Taking them over requires the previous
+  file; the dialog names these accounts when the key is changed. Active accounts that
+  have not signed in since the change also depend on the previous key until their next
+  sign-in: if such an account is blocked before that, taking over requires the
+  previous file. So keep it for a while.
+- There is no emergency access for the team area and protected folders, that is what
+  the administrators are for.
+- With a database file without a server, only the program checks the change. An
+  administrator who edits the file with an SQLite program could enter an emergency key of
+  their own; the programs then store for that one. And anyone who can write to the file
+  can bring back an earlier entry of the emergency key that is still validly signed: the
+  programs then store for the old key again, and whoever still has its emergency key file
+  can also read what is stored after that. On the server neither is possible, it only
+  accepts a different emergency key with the signature of the previous one.
+
+Superadmin: what it is
+The superadmin is the company's emergency account: an administrator account "superadmin"
+with a password and a key file of its own, in case no administrator can get in any more,
+all of them have left or one of them locks out the others. It has no more rights than an
+administrator, and it cannot read the personal areas of others either.
+- Activating (Security > Activate superadmin…) and setting up again (Security > Set up
+  superadmin again…) are only possible for a signed-in administrator and only with the
+  current emergency key file. The database then contains an entry "this account is the
+  superadmin", signed with the signing key of the emergency key file and bound to this
+  database. Without the file, no administrator can make themselves superadmin.
+- No other account can block, demote, remove or rename it, reset its password or OTP
+  or set required factors for it. Other accounts cannot take it out of a protected
+  folder; if someone lifts the protection of a folder or deletes it, its access there
+  ends as well. It changes its own password, key file and OTP like any account; it can
+  replace the key file, but not switch it off.
+- Older versions of Remoteject (before this one) do not know the superadmin and treat it
+  as a reader. They have to be updated before it is used.
+- Changing the emergency key signs the entry again with the new key. Whether the
+  emergency key currently counts as confirmed does not matter for the superadmin:
+  otherwise an administrator could switch off the protection by demoting the signer.
+- The changelog records "Superadmin activated" and "Superadmin set up again". Its
+  sign-ins write nothing to the changelog, on the server they are in the server log.
+
+Superadmin: limits
+- Password and key file belong in the safe, separate from the emergency key file. Whoever
+  has both is an administrator; the emergency key file alone does not sign anyone in.
+- Setting it up again requires an administrator to be signed in. If the password or key
+  file of the superadmin is lost and no other administrator can get in any more, only
+  the backup is left. A way in from the sign-in screen with just the emergency key file
+  would turn that file into a master key and is therefore not provided.
+- With a database file without a server, only the program protects it. Anyone who edits
+  the file with an SQLite program can change or remove the account, bypassing the
+  program. This is not possible on the Remoteject server: it only accepts password, role
+  and status of the superadmin from the account itself or with a newly signed entry.

@@ -1,0 +1,140 @@
+[package]
+name = "remoteject"
+version = "2.0.1"
+edition = "2021"
+description = "Remoteject, Verwaltung von Fernverbindungen"
+
+[[bin]]
+name = "Remoteject"
+path = "src/main.rs"
+
+# Programm an der Wurzel, Sync-Server in server/ (eigener Crate, teilt keinen Code mit dem Programm).
+# Die Version oben ist die Release-Nummer (make-release.ps1 liest die erste version-Zeile),
+# server/Cargo.toml trägt dieselbe.
+[workspace]
+members = ["server", "vendor/transfer-core"]
+
+# tiny_http mit Sicherheitsfixes, siehe vendor/tiny_http/AENDERUNGEN.txt
+[patch.crates-io]
+tiny_http = { path = "vendor/tiny_http" }
+
+[dependencies]
+# Fenster, Titelleiste, Zeichenkern, Themes, Schrift, Dialoge. Unveränderte Kopie, geholt mit hole.ps1 aus dem Repo Frameject
+frameject = { path = "vendor/frameject", default-features = false }
+egui = "0.38"
+egui_extras = "0.38"
+# SFTP, FTP, FTPS und WebDAV, eigener Kern (vendor/transfer-core/HERKUNFT.txt)
+transfer-core = { path = "vendor/transfer-core" }
+# Prüft die Schrift des Terminals, bevor egui sie bekommt (`theme.rs`); dieselbe Version wie in egui
+skrifa = { version = "0.49", default-features = false, features = ["std"] }
+rusqlite = { version = "0.42", features = ["bundled", "backup"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+aes-gcm = "0.10"
+sha1 = "0.10"
+sha2 = "0.10"
+# TOTP für Web-Anmeldungen (src/otp.rs)
+hmac = "0.12"
+# QR-Code für das Einrichten von OTP ("Anmeldung absichern")
+qrcode = { version = "0.14", default-features = false }
+rand = "0.8"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png"] }
+rfd = "0.15"
+# Backup und Wiederherstellen (src/backup.rs)
+zip = { version = "9", default-features = false, features = ["deflate"] }
+raw-window-handle = "0.6"
+# Datenbank (src/dbfile)
+argon2 = "0.5"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+zeroize = "1"
+# Eingebautes Terminal (src/term/key.rs): PuTTY-Schlüssel (.ppk) für ssh.exe ins OpenSSH-Format
+ssh-key = { version = "0.7.1", default-features = false, features = ["std", "ppk", "encryption", "ed25519", "rsa", "ecdsa", "rand_core"] }
+# SSH-Schlüsselverwaltung (src/sshkeys): neuere Hauptversionen, die über ssh-key schon im Baum sind
+sha2_011 = { package = "sha2", version = "0.11.3" }
+hmac_013 = { package = "hmac", version = "0.13.0" }
+argon2_06 = { package = "argon2", version = "0.6.0" }
+rsa_010 = { package = "rsa", version = "0.10.0" }
+rand_core_010 = { package = "rand_core", version = "0.10.1" }
+getrandom_04 = { package = "getrandom", version = "0.4.4", features = ["sys_rng"] }
+# Eingebautes Terminal (src/term): nur die Emulation (Term, vte), die Pseudokonsole ist eigen (pty.rs)
+alacritty_terminal = "0.26"
+# Sperre um das Terminal (alacritty_terminal::sync::FairMutex), dieselbe Version wie dort
+parking_lot = "0.12"
+# Verbindung zum Remoteject-Server (src/server): HTTPS mit Fingerabdruck-Pin
+ureq = { version = "2", features = ["json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "0.26"
+rustls-native-certs = "0.8"
+
+[dev-dependencies]
+# Server im selben Prozess für die Tests in src/server (teilt keinen Code mit dem Programm)
+remoteject-server = { path = "server" }
+# Testserver (SFTP, WebDAV) für src/transfer/livetest.rs
+transfer-core = { path = "vendor/transfer-core", features = ["testsrv"] }
+
+[build-dependencies]
+winresource = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[target.'cfg(windows)'.dependencies]
+# RDP-Steuerelement (src/rdp_ax.rs): IDispatch, VARIANT, Ereignis-Senke; Desktopverknüpfung (src/shortcut.rs); Version wie über wry im Baum
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_System_Variant", "Win32_Graphics_Gdi", "Win32_System_Com_StructuredStorage", "Win32_UI_Shell"] }
+# die Makros implement/interface verweisen auf windows_core
+windows-core = "0.62"
+wry = { version = "0.53", default-features = false, features = ["protocol"] }
+# WebView2-Ereignisse, die wry nicht anbietet (Zertifikatsfehler); Versionen wie über wry im Baum
+webview2-com = "0.38"
+# Hosts mit Umlauten wie der Browser schreiben (Punycode), Version wie über wry im Baum
+idna = "1"
+windows-core-061 = { package = "windows-core", version = "0.61" }
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_System_Com",
+  "Win32_System_DataExchange",
+  "Win32_UI_HiDpi",
+  "Win32_Graphics_Gdi",
+  "Win32_Storage_Xps",
+  "Win32_System_Threading",
+  "Win32_System_Console",
+  "Win32_System_JobObjects",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Kernel",
+  "Win32_System_Pipes",
+  "Win32_System_IO",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_Registry",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Memory",
+  "Win32_System_Shutdown",
+  "Win32_System_SystemInformation",
+  "Win32_Security",
+  "Win32_Security_Credentials",
+  "Win32_Security_Cryptography",
+  "Win32_Security_Authorization",
+  "Win32_Networking_WinSock",
+  "Win32_NetworkManagement_Rras",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Dns",
+  "Win32_Storage_FileSystem",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

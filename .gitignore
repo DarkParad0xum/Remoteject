@@ -1,0 +1,7 @@
+/target/
+/release/
+# Program files that make-release.ps1 puts into the Docker package
+/server/client/*
+!/server/client/LIESMICH.txt
+# Preview from assets/make_icon.py
+/assets/vorschau.png

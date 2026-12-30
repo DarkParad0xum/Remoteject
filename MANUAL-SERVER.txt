@@ -1,0 +1,390 @@
+Remoteject server
+Central storage for Remoteject databases (.rdpdb)
+
+WHAT IT IS FOR
+The server keeps a database in one place so that it can be opened and changed
+from several PCs.
+- It only accepts a change if it fits the role of the person and is entered
+  in the changelog with a signature. Administrators change everything,
+  editors change folders, connections, credentials and profiles, readers
+  nothing except their own password, their own key file and their own OTP.
+- Protected folders: editors only change things in them with "may edit", also
+  when moving something in or out. Only administrators change protection and
+  access rights, and only they delete protected folders (also into the recycle
+  bin); folder keys only go to accounts that are not blocked and have a signed
+  key. Anyone who is blocked or is no longer an administrator loses all access
+  rights in the same step. Every changed row needs a changelog entry for
+  itself or for a folder above it.
+- Personal areas: only the owner changes anything in them, with any role, and
+  only after changing their own password. No administrator gets in; an
+  administrator can only discard the area of a removed account. Nothing moves
+  between team and area. Exception: if an emergency key of the company is set
+  up (Remoteject, Security > Emergency key), an administrator with the
+  emergency key file can take over the area of a blocked account; it then
+  becomes a protected folder of the administrators. The server checks the
+  rules of the emergency key for this: taking over only for blocked accounts
+  and all or nothing; every change to the emergency key only with the
+  signature of an administrator, replacing it also needs the signature of the
+  previous one, removing it is never possible.
+- If an account has set up OTP, the server only hands out the database after
+  the correct OTP code (see OTP).
+- The changelog cannot be shortened or rewritten.
+- It keeps earlier versions (default: the latest 50, plus older ones at
+  increasing intervals, see OLD VERSIONS).
+- It cannot read the contents. Decryption only happens in Remoteject on the
+  PC, with the password of the respective person.
+- If the server cannot be reached, Remoteject opens the copy it fetched last
+  (cache copy in the data folder of the PC, subfolder cache) read-only,
+  marked in the window title and status bar. Once the server is back, the
+  database becomes writable again without a restart (Remoteject checks every
+  60 seconds and when the window is activated).
+
+Before renewing the database key (Remoteject, Security > Renew database key…),
+update all programs to the version with this function: older programs can no
+longer open a database renewed this way. The server itself needs no setting, it
+accepts the newly encrypted database like any other change.
+
+Not included: web interface.
+
+STARTING WITH DOCKER
+1. Copy the folder with Dockerfile and docker-compose.yml to the Docker host
+   (the build needs the whole repo folder with Cargo.toml, Cargo.lock,
+   build.rs, src, server and vendor). That is exactly what is in
+   Remoteject-Server-<version>-docker.zip.
+2. In docker-compose.yml, set REMOTEJECT_HOSTNAME to the name the PCs use to reach
+   the server.
+3. docker compose up -d --build
+4. docker logs remoteject-server
+   This shows the setup code and the fingerprint of the certificate.
+   The setup code is needed whenever a database is created on or moved to the
+   server, the fingerprint by every PC on its first connection.
+   If the Docker interface does not show the log, this works too:
+     docker exec remoteject-server cat /data/setup-code.txt
+   The server writes the fingerprint to the log again on every start. If it is
+   no longer there (log truncated), docker compose restart helps.
+   Alternatively, set a fixed REMOTEJECT_INIT_TOKEN in docker-compose.yml.
+   The container takes ownership of the data folder by itself on start, also of
+   a folder of your own such as ./data.
+The data is in the Docker volume "remoteject-data" (/data in the container).
+The default port is 8444.
+
+STARTING WITHOUT DOCKER (Windows)
+There are three packages:
+- Remoteject-Server-<version>-windows-x64-portable.zip: unpack, start
+  remoteject-server.exe. The data goes into the subfolder "data" of the folder
+  it is started from, settings are made through environment variables as
+  described below.
+- ...-user.msi: installs without admin rights to
+  %LOCALAPPDATA%\Programs\Remoteject-Server. You start it from the Start menu
+  (Remoteject-Server) in a console window, the data is in the subfolder
+  "data". For testing; on the first start Windows asks for the firewall
+  permission (admin rights).
+- ...-system.msi: as the Windows service "RemotejectServer" (display name
+  Remoteject-Server) for permanent operation, also via Intune. The service
+  starts with Windows and runs as LocalService. The MSI creates the firewall
+  rule "Remoteject-Server" for the program.
+  Everything is in %ProgramData%\Remoteject-Server, readable only for SYSTEM,
+  administrators and the service:
+    remoteject-server.conf  settings (environment variables as below,
+                      NAME=value, one per line, # turns a line off; the
+                      service creates the file on the first start with all
+                      options as comments). Only names that start with REMOTEJECT_
+                      count. Relative paths start at this folder. UTF-8,
+                      UTF-16 (with BOM) and ANSI are read. If the file cannot
+                      be read, the service does not start and gives the reason
+                      in service.log. The same goes if the file or the folder
+                      data belongs to another account.
+    data\             databases, setup-code.txt, server-secret.bin,
+                      server.log, certificate
+    service.log       startup messages, certificate fingerprint, errors (from
+                      1 MB on, a new one begins at startup, the previous one
+                      is called service.log.1). Sign-ins and changes are only
+                      in data\server.log.
+  After a change to the conf (as administrator):
+    Restart-Service RemotejectServer
+  When stopping, the service waits up to 20 seconds for running uploads.
+  If an error ends it, Windows starts it again after one minute, from the
+  third time on after five minutes.
+  Uninstalling leaves %ProgramData%\Remoteject-Server in place.
+What Docker shows in the log (fingerprint, and the setup code on the first
+start) is in service.log for the service, otherwise in the console window.
+The setup code is also in data\setup-code.txt.
+
+SERVER ADDRESS IN REMOTEJECT
+Remoteject uses the port exactly as it is in the address and never adds one
+itself. Without a port, the one of the scheme applies, without a scheme https,
+which means 443.
+  container directly:      https://remoteject.example.com:8444  (or remoteject.example.com:8444)
+  behind a reverse proxy:  https://remoteject.example.com  (without a port)
+So only give the port if no reverse proxy sits in front.
+
+SETTINGS (environment variables)
+REMOTEJECT_HOSTNAME
+                name in the certificate, default remoteject (plus always localhost)
+REMOTEJECT_LISTEN
+                address and port, default 0.0.0.0:8444
+REMOTEJECT_TLS
+                auto  = own self-signed certificate (default)
+                off   = HTTP only, if a reverse proxy (Traefik, nginx, Caddy)
+                        in front does HTTPS. Never use it without a proxy.
+                files = your own certificate from REMOTEJECT_TLS_CERT and
+                        REMOTEJECT_TLS_KEY (PEM files)
+REMOTEJECT_KEEP
+                this many of the latest versions of each database are always
+                kept, default 50, plus older ones at increasing intervals (see
+                OLD VERSIONS). 0 = keep no versions
+REMOTEJECT_PER_IP
+                simultaneous connections per IP address, 1 to 1000, default
+                100. Raise it if a lot of users come from the same address
+                (terminal server, site behind NAT). Does not apply with
+                REMOTEJECT_TLS=off, where everything comes from the proxy.
+REMOTEJECT_MAX_UPLOAD_MB
+                largest database that can be uploaded, in MB, 1 to 512,
+                default 128. It is held in memory while uploading. An existing
+                database can always grow to twice its size, even beyond this.
+REMOTEJECT_INIT_TOKEN
+                fixed setup code instead of a generated one, random and at least
+                16 characters long (the log warns about a shorter one)
+REMOTEJECT_DATA
+                data folder, default ./data (/data in the container, for the
+                service %ProgramData%\Remoteject-Server\data)
+REMOTEJECT_LANG
+                language of the log and the messages, de or en. The default is
+                English, "de" switches to German.
+REMOTEJECT_TRUSTED_PROXY
+                behind a reverse proxy: its address or network, such as
+                172.16.0.0/12 for a Docker network (several separated by
+                commas). X-Forwarded-For only counts as the real client
+                address when it comes from there (for limiting sign-in
+                attempts and for the log).
+Values the server cannot use are named in the log at startup ("NOTE: ..."),
+and the default is used instead.
+
+SETUP CODE AND FINGERPRINT
+The setup code entitles you to create and upload a database.
+The server writes it to the log on the first start and stores it in
+setup-code.txt in the data folder. Nobody needs it for normal opening and
+saving.
+The fingerprint of the certificate is also in the log. On the first
+connection, Remoteject shows the window "New server" with the fingerprint:
+compare it with the one from the log and click "Fingerprint matches". It is
+only stored after a successful sign-in (or a successful move), on every PC in
+databases.json under "known_hosts", the key is the server address without
+/db/name. From then on only this fingerprint is valid; Remoteject reports a
+later difference as a warning with both fingerprints and does not connect (see
+CHANGING THE CERTIFICATE).
+
+Without the VPN, a different server often answers under the name, for example
+the web server of the hosting provider. For a database that already has a cache
+copy on the PC, this counts as no network: read-only from the cache copy,
+without asking about a fingerprint. Answers that do not come from the
+Remoteject server (HTML pages, errors not in its format) count the same way.
+Once the VPN is back, the database becomes writable again by itself.
+
+FIRST DATABASE ON THE SERVER
+The database is first created locally (File > New database ...) and then moved
+to the server: with the database open, File > Move to server ... (only for a
+database file and only as administrator). Enter Server address (such as
+https://remoteject.example.com:8444), Name on the server (preset from the name of
+the database) and Setup code there. All users, rights and the changelog come
+along. After that, the entry in the database list points to the server and the
+database is open from there right away, without signing in again; "Remember on
+this PC" stays valid. The previous file stays unchanged (the message gives the
+path), changes made in it no longer reach the server.
+If the name already exists on the server or the setup code is wrong,
+everything stays as it was.
+The name of the database consists of letters, digits, - and _ (up to 64
+characters), on the server it is stored as <name>.rdpdb. Upper and lower case
+matter: the name in the address must be spelled exactly like the file name. The
+server does not create two names that differ only in case.
+On the other PCs: File > Open database on server ... with server address, name
+of the database and account, then the password as for a file.
+
+BEHIND NGINX (OR ANOTHER REVERSE PROXY)
+In docker-compose.yml, set REMOTEJECT_TLS: "off" (with quotation marks), set
+REMOTEJECT_TRUSTED_PROXY
+                to the address (or the network) of the proxy and attach the
+container to the network of the proxy. Then leave out the port mapping
+("ports:"), otherwise the server can also be reached unencrypted over HTTP.
+Example for nginx:
+
+  server {
+      listen 443 ssl;
+      server_name remoteject.example.com;
+      ssl_certificate     /path/certificate.pem;
+      ssl_certificate_key /path/key.pem;
+      client_max_body_size 512m;      # otherwise uploads of 1 MB or more fail
+      location / {
+          proxy_pass http://remoteject-server:8444;
+          proxy_set_header Host $host;
+          proxy_set_header X-Forwarded-For $remote_addr;
+          proxy_set_header X-Forwarded-Proto $scheme;
+          proxy_read_timeout 300s;
+      }
+  }
+
+In Remoteject, enter https://remoteject.example.com as the server address (without
+a port, then 443 applies). Remoteject accepts a certificate from a public CA or
+from your own company CA (in the Windows certificate store, distributed by
+group policy for example) without asking and then stores no fingerprint.
+Otherwise it asks about the fingerprint once.
+
+UPDATING THE SERVER
+New versions can bring stricter rules. Check a copy of the databases with the
+new program first, this changes nothing:
+  remoteject-server --check my-database.rdpdb
+With Docker, put the new files into the EXISTING folder, do not place the new
+folder next to it: anyone who keeps the data with "./data:/data" next to the
+compose file would otherwise start with an empty server. Keep your own compose
+file. Then, in that folder, first build the new image, then check, and only
+start after that:
+  docker compose build
+  docker compose run --rm --entrypoint remoteject-server remoteject-server --check /data/my-database.rdpdb
+  docker compose up -d
+On Windows, run the new remoteject-server.exe (from the portable zip) on a copy
+of the databases from data\, and only then install the new MSI.
+"OK" means: all accounts can still get in. "PROBLEM" names accounts that could
+no longer get in after the update, or errors of the full check.
+The programs on the PCs should be updated together with the server. An older
+Remoteject does not know personal areas, for example: the server then rejects
+blocking, demoting or resetting the password of an account with an area
+("Please update Remoteject.").
+If a PC no longer finds its database after the update, the name in its address
+is spelled in different upper and lower case than on the server: earlier servers
+on Windows accepted that. Open the database again there, with the name as on the
+server.
+
+UPDATES FOR THE PROGRAMS
+The server comes with the Remoteject of the same version (Docker: in the image,
+Windows: folder client next to remoteject-server.exe). Anyone who opens a
+database from this server is offered it as an update after signing in. These
+PCs do not need access to the releases on GitHub for this, so it is enough to
+update the server.
+- The server only hands out the files to signed-in accounts.
+- Remoteject checks them against the signature of the publisher before
+  installing them.
+- To turn it off: as administrator in Remoteject under Options >
+  Database settings > Update service. Then nobody with this database is
+  offered updates.
+- Local databases still get updates from the releases on GitHub
+  (https://github.com/DarkParad0xum/Remoteject), and so do programs that do not
+  know this function yet.
+- At startup, the log shows which version is included.
+- A different folder can be set with REMOTEJECT_CLIENT.
+
+OTP
+When an account sets up OTP in Remoteject (Security > Secure sign-in…),
+Remoteject also wraps the OTP secret for the server. The server then asks for
+the code already at sign-in:
+- Every code is valid only once. For each account and database the server
+  accepts at most 5 wrong codes in 5 minutes, counted from the first failed
+  attempt. After that it also rejects correct codes until these 5 minutes are
+  over.
+- After a correct code, the PC gets a ticket that is valid for 7 days: for that
+  long it signs in without a new code. The 7 days count from the last sign-in
+  with a code. If the account sets up OTP again, old tickets are no longer
+  valid. The ticket is only kept on the PC with "Remember on this PC" (next to
+  the remembered key, readable only for the same Windows user); without it, the
+  ticket is valid until you exit Remoteject.
+- The server only knows failed attempts and used codes until it is restarted.
+The key for this depends on server-secret.bin. If this file is lost or new, the
+server can no longer check the OTP codes and rejects the sign-in of these
+accounts ("server key changed"). In that case, reset the OTP check on the
+server once. The server must be stopped for this, only start it again
+afterwards:
+  remoteject-server --otp-reset my-database.rdpdb                   (all accounts)
+  remoteject-server --otp-reset my-database.rdpdb account1 account2 (only these)
+This gives the database a new revision, so the PCs fetch it again.
+With Docker, in the folder of docker-compose.yml:
+  docker compose stop
+  docker compose run --rm --entrypoint remoteject-server remoteject-server --otp-reset /data/my-database.rdpdb
+  docker compose up -d
+On Windows as a service (system.msi): the data folder is only readable for
+SYSTEM and administrators, so use a PowerShell started with "Run as
+administrator":
+  Stop-Service RemotejectServer
+  & "$env:ProgramFiles\Remoteject-Server\remoteject-server.exe" --otp-reset "$env:ProgramData\Remoteject-Server\data\my-database.rdpdb"
+  Start-Service RemotejectServer
+Portable or with the user.msi: close the console window of the server, then
+run remoteject-server.exe --otp-reset with the file from the subfolder "data".
+At the next sign-in, Remoteject checks the code itself and sets up the check on
+the server again for the new key. Until then, the server checks no code for
+these accounts.
+
+OLD VERSIONS
+Whenever a version changes, the server copies the previous one to
+versions\<name>\ in the data folder (with a timestamp in the name, UTC: when it
+was replaced). It keeps
+- the latest REMOTEJECT_KEEP versions (default 50),
+- plus the last one of each day for the past 30 days
+- and the last one of each week for the past year.
+This way, many changes on one day do not push out the older states. The server
+deletes everything else at the next change. REMOTEJECT_KEEP=0 keeps no versions at
+all, not even the daily and weekly ones.
+Space needed: every version is a complete copy. In the course of a year, at
+most about 80 are added to the REMOTEJECT_KEEP versions, so with the default the
+total is up to about 130 times the size of the database (about 650 MB for 5 MB).
+An administrator brings back individual entries from them in Remoteject
+(File > Bring back from earlier state ...). The server only hands out the
+versions for this to administrators and writes every request to the log.
+An old version can also be opened directly as a file in Remoteject
+(File > Open database ...). Remoteject refuses to restore a backup for a
+database on the server; Backup works.
+If you put an old version back on the server, the PCs reject it as an older
+state (rollback protection): the database closes with a warning, the cache copy
+stays unchanged. So this is not a method for everyday use. If it was
+intentional, delete the file named in the warning on every PC
+(cache\<id>.stand.json in the data folder), or take the database out with File >
+Remove from list (this deletes the cache copy and the state) and open it
+again.
+
+HARDENING OF THE CONTAINER
+The supplied docker-compose.yml restricts the container: no new privileges
+(no-new-privileges), only the necessary capabilities (cap_drop/cap_add), file
+system read-only except for /data and /tmp. The server stores keys, server
+secret and setup code so that only it can read them. It writes the setup code
+to the log only on the first start, after that it is in setup-code.txt in the
+data folder.
+Memory (mem_limit) and processes (pids_limit) are limited, and so is the log of
+Docker. Raise them along if needed:
+- mem_limit: 16 times REMOTEJECT_MAX_UPLOAD_MB (so 2g for 128), the same for a
+  larger existing database
+- pids_limit: 10 times REMOTEJECT_PER_IP
+docker stop and docker compose up let running uploads finish (up to 20 seconds,
+that is what stop_grace_period in docker-compose.yml is for).
+
+BACKUP
+Everything important is in the data folder:
+  <name>.rdpdb         current database (encrypted)
+  versions\<name>\     earlier versions with timestamp
+  <name>.logins.json   last sign-in of each account, for User management
+  <name>.rev, <name>.revs   id of the current state and the earlier ones: none
+                       is used a second time
+  server.log           who signed in when and what they uploaded
+  server-cert.pem, server-key.pem   certificate (with REMOTEJECT_TLS=auto)
+  setup-code.txt
+  server-secret.bin    secret of the server (answers to unknown user names,
+                       sign-in, OTP check)
+Back up the whole data folder (or the volume), including server-secret.bin:
+without a valid server-secret.bin the server does not start (if it is missing
+completely, the server creates a new one, then see OTP: --otp-reset).
+
+CHANGING THE CERTIFICATE
+If the certificate is lost or the server is set up from scratch, it creates a
+new one. The PCs then report "Warning: The server presents a different
+certificate than before." with the stored and the new fingerprint ("Stored:",
+"Now:") in the log book and when you hover over "read-only" in the status bar.
+They do not connect, the database stays open read-only from the cache copy (as
+without the VPN, when a different server answers under the address). Without a
+cache copy it does not open at all. There is deliberately no button to accept
+the change, and "Remove from list" also keeps the stored fingerprint. Once you
+have checked the new fingerprint (log of the server), do this on every PC:
+1. Exit Remoteject (otherwise it writes databases.json back again).
+2. Open databases.json in the data folder (portable: data next to the exe,
+   otherwise %APPDATA%\Remoteject\<program folder>).
+3. Under "known_hosts", delete the line of the server address, such as
+   "https://remoteject.example.com:8444": "SHA256:...".
+4. Start Remoteject, open the database and confirm the new fingerprint in the
+   window "New server".
+The same applies when you switch from a self-signed certificate to a proxy with
+a CA certificate.

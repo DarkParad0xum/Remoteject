@@ -1,0 +1,543 @@
+Remoteject: Rollen, Leser-Sperre, geschützte Ordner und persönlicher Bereich
+============================================================================
+
+Rollen
+Jedes Konto einer Datenbank hat eine Rolle (Sicherheit > Benutzerverwaltung ...):
+- Administrator: darf alles, auch Konten, Hyper-V-Übersicht (Einstellungen), Externe
+  Anwendungen, Tastenfolgen, Symbole und den Namen der Datenbank.
+- Bearbeiter: legt Ordner, Verbindungen, Anmeldedaten und Einstellungsprofile an,
+  ändert und löscht sie, in geschützten Ordnern nur mit "darf ändern".
+- Leser: ändert nichts außer dem eigenen Konto (Kennwort, Schlüsseldatei, OTP),
+  dem eigenen persönlichen Bereich und den eigenen Favoriten, verbindet aber mit
+  allen Verbindungen, die er sieht, und deren Anmeldedaten.
+Favoriten gehören dem Konto allein: verschlüsselt für das eigene Konto und mit
+einem Schlüssel unterschrieben, den nur das Konto selbst kennt (nicht dem aus
+einem Start- oder Reset-Kennwort, das ein Administrator vergeben hat). Was ein
+anderes Konto unterschiebt, auch ein Administrator, liest das Programm nicht.
+Solange ein Pflichtwechsel des Kennworts offen ist, ändert sie auch das Konto
+selbst nicht. Bei einer Datenbankdatei ohne Server kann jeder, der die Datei
+schreiben darf, fremde Favoriten aber löschen oder einen älteren Stand
+zurückspielen.
+Liegt die Datenbank auf dem Remoteject-Server, prüft der Server diese Regeln bei
+jeder Änderung selbst, ein verändertes Programm kommt daran nicht vorbei.
+
+Was der Server ohne Anmeldung verrät
+Wer ihn erreicht, erfährt seine Version und ob es eine Datenbank mit einem
+bestimmten Namen gibt. Wer dazu einen Benutzernamen kennt, bekommt, was das
+Programm zum Anmelden braucht: das Salz und den verschlüsselten
+Unterschriftsschlüssel des Kontos. Damit lassen sich Kennwörter fern vom Server
+durchprobieren, dort bremst sie nur die aufwendige Ableitung. Steht der Server im
+Internet, braucht deshalb jedes Konto ein langes Kennwort, besser dazu eine
+Schlüsseldatei: ohne sie hilft auch das richtige Kennwort nicht. OTP schützt die
+Herausgabe der Datenbank, nicht dieses Durchprobieren. Am sichersten ist der
+Server nur im eigenen Netz oder über VPN erreichbar.
+Mit der portablen Fassung oder der MSI für einen Benutzer liegen die Daten des
+Servers in einem Ordner, dessen Rechte der Server nicht ändert. Wer dort lesen
+darf, kommt an die Serverschlüssel. Für den Dauerbetrieb ist die MSI für alle
+Benutzer oder Docker gedacht.
+
+OTP
+Am Remoteject-Server prüft der Server den OTP-Code, bevor er die Datenbank
+herausgibt. Bei einer Datenbankdatei ohne Server und bei der Kopie auf dem PC
+fragt nur das Programm nach dem Code: die Datei selbst öffnet schon der
+Kontoschlüssel aus Kennwort und Schlüsseldatei, ein verändertes Programm käme
+dort ohne Code hinein.
+
+Was die Leser-Sperre leistet
+Leser benutzen Kennwörter, sehen sie aber nicht (im eigenen persönlichen Bereich
+gilt die Sperre nicht, dort steht nur, was sie selbst eingetragen haben):
+- Kennwortfelder, OTP-Geheimnis, Gateway-Kennwort und das Kennwort des SSH-Tunnels
+  stehen leer und gesperrt da.
+  Den aktuellen OTP-Code zeigt der Dialog weiter an, der Knopf "Kopieren" ist dort
+  wie alles im Nur-ansehen-Dialog ausgegraut. Kopieren geht im Web-Tab über
+  "OTP-Code kopieren". Der Code läuft nach kurzer Zeit ab.
+- Kein Kennwort steht in einer Befehlszeile, die sich etwa im Task-Manager ansehen
+  ließe. PuTTY bekommt es ab Version 0.77 über eine Datei (-pwfile), die gleich
+  nach dem Start gelöscht wird; mit älterem PuTTY verbindet ein Leser nicht, mit
+  einer eigenen PuTTY-Befehlszeile, die -pw enthält, auch nicht. TightVNC und
+  UltraVNC bekommen es über die Optionsdatei, ebenfalls gleich wieder gelöscht.
+  Der eingebaute VNC-Viewer bekommt es im Programm selbst, ohne Datei und
+  Befehlszeile, und erst, wenn der Server danach fragt. Entwicklertools hat er nicht.
+  Das Kennwort des SSH-Tunnels geht nur auf dessen Frage an ssh.exe, einmal je
+  Verbindung (siehe "SSH-Tunnel für VNC"), ebenso das des eingebauten SSH-
+  Terminals; das startet deshalb auch für Leser (siehe "Eingebautes SSH-Terminal").
+- Externe Anwendungen mit %password% starten für Leser nicht.
+- Im Web-Tab ist "BN & KW setzen" aus. Ausgefüllt wird nur auf dem Host der
+  Verbindung. Entwicklertools gibt es im Web-Tab der fertigen Programmfassung
+  ohnehin nicht, für Leser sind sie zusätzlich ausdrücklich abgeschaltet.
+- Erlaubt bleibt, was das Kennwort nur an die Sitzung gibt: RDP, Hyper-V,
+  Tastenfolgen mit [Password] und "Kennwort eingeben" in das Sitzungsfenster,
+  Abmelden über WTS. Eine Sicherung (Backup) enthält die Datenbank so
+  verschlüsselt, wie sie ist.
+
+Wo sie endet
+Die Leser-Sperre ist eine Sperre der Oberfläche. Zum Verbinden muss das Programm
+die Kennwörter entschlüsseln und im Speicher halten. Wer als Leser einen Debugger
+an das Programm hängt, den Speicher ausliest oder ein verändertes Programm baut,
+kommt an jedes Kennwort, das er benutzen darf.
+Auch ohne solche Werkzeuge gibt es Wege, die die Sperre nicht verhindert:
+- TightVNC und UltraVNC können die laufende Sitzung als .vnc-Datei speichern, auf
+  Wunsch samt Kennwort. Das steht darin im festen VNC-Format, das sich mit frei
+  verfügbaren Werkzeugen zurückrechnen lässt. Der eingebaute Viewer speichert nichts.
+- "Kennwort eingeben" und Tastenfolgen mit [Password] tippen das Kennwort in das
+  Sitzungsfenster. Steht dort gerade ein sichtbares Textfeld, etwa ein Editor in
+  der Sitzung, steht das Kennwort lesbar darin.
+- Die Kennwortdatei für PuTTY oder VNC liegt bis zu 10 Sekunden im Ordner Temp des
+  Datenordners. Solange kann sie jedes Programm desselben Windows-Benutzers lesen.
+- Für PuTTY liegt ein in den Anmeldedaten hinterlegter SSH-Schlüssel für die ganze
+  Sitzung als Datei im Ordner Temp des Datenordners, gelöscht wird er erst beim
+  Trennen oder Beenden. Solange kann ihn jedes Programm desselben Windows-Benutzers
+  lesen und kopieren. Das eingebaute Terminal legt ihn verschlüsselt ab (siehe
+  "Eingebautes SSH-Terminal").
+- Die Rolle steht in der Datenbankdatei, damit das Programm sie auch ohne Server
+  kennt. Hebt jemand sie dort selbst an, etwa in der Kopie auf dem PC oder in
+  einer Datenbankdatei mit einem SQLite-Programm, merkt das Programm es beim
+  Öffnen am signierten Protokoll: das Konto wird als Leser angemeldet, mit
+  Hinweis im Logbuch. Nicht erkannt wird eine ältere Kopie der Datei aus der Zeit,
+  als das Konto noch mehr durfte, ebenso ein Konto, das früher eine höhere Rolle
+  hatte und dessen neueste Protokolleinträge gelöscht wurden (dann zählt der
+  ältere Eintrag), und wer mit einem eigenen Programm neue Protokolleinträge
+  rechnet; wer das kann, kommt mit dem eigenen Kontoschlüssel ohnehin an die
+  Kennwörter.
+- Hyper-V: Das Kennwort geht als Umgebungsvariable an den PowerShell-Prozess, der
+  die VMs abfragt. Die Umgebung eines Prozesses kann derselbe Windows-Benutzer
+  auslesen, etwa mit Process Explorer.
+- SSH-Tunnel für VNC und eingebautes SSH-Terminal: Die ssh-Konfiguration des
+  Windows-Benutzers gilt auch hier.
+  Wer darin den Namen des Servers auf einen eigenen Rechner umlenkt und dessen
+  Schlüssel bestätigt, bekommt das Kennwort dort im Klartext.
+- Steht ein Kennwort in Einstellungen, die Leser sehen (etwa in einer eigenen
+  PuTTY-Befehlszeile), sehen sie es dort.
+
+Was wirklich geheim bleiben soll, gehört nicht in die Anmeldedaten einer
+Datenbank, die Leser öffnen; dafür gibt es etwa ein RD-Gateway oder eigene
+Konten je Person.
+
+Was eine Verbindung auf dem eigenen PC tut
+Verbindungen legt jeder Bearbeiter an, sie laufen aber bei jedem, der verbindet:
+- Eine Verbindung der Art Externe Anwendung startet ein Programm. Vor dem ersten
+  Start zeigt Remoteject die Befehlszeile (ohne Kennwort) und fragt, auf jedem PC
+  einmal und wieder, sobald sich daran etwas ändert. Ebenso fragt es, wenn eine
+  eigene PuTTY-Befehlszeile ein weiteres Programm startet oder PuTTY sein Protokoll
+  in eine Datei schreibt, die nicht auf .log oder .txt endet.
+- Externe Anwendungen aus den Einstellungen legt ein Administrator an, sie starten
+  ohne Frage. Was Bearbeiter in Namen, Ziele oder Anmeldedaten schreiben, bleibt
+  dort je ein Argument, wenn der Platzhalter in Anführungszeichen steht. Startet die
+  Anwendung eine Shell (cmd, PowerShell, .bat), lehnt Remoteject Werte mit deren
+  Sonderzeichen ab.
+- Webseiten öffnen nur http- und https-Adressen.
+- Die Basic-Anmeldung einer Webseite bekommt nur der Host der Verbindung (und die
+  weiteren, die dort eingetragen sind), nicht das Ziel einer Umleitung.
+- RDP warnt in der Vorgabe nicht vor einem unbekannten Serverzertifikat, weil viele
+  Windows-Server ein selbst ausgestelltes haben. Wer in fremden Netzen verbindet,
+  stellt in den RDP-Einstellungen bei der Serverauthentifizierung die Warnung ein.
+
+Dateitransfer (SFTP, FTP, FTPS, WebDAV)
+Das Programm spricht die Protokolle selbst, Kennwörter stehen in keiner
+Befehlszeile und nicht im Protokoll des Tabs. Ein in den Anmeldedaten hinterlegter
+SSH-Schlüssel liegt wie beim eingebauten Terminal verschlüsselt im Ordner Temp,
+ein Kennwort daneben gilt nur als dessen Passphrase und geht nie an den Server.
+Ein unbekannter SSH-Schlüssel oder ein Zertifikat ohne bekannte Stelle wird vor
+der Anmeldung gezeigt, ein geänderter mit Warnung. FTP und WebDAV ohne TLS
+übertragen alles lesbar, die Einstellungen weisen darauf hin.
+Zum Bearbeiten geholte Dateien liegen im Ordner Temp des Datenordners, bis der Tab
+schließt; nach einem Absturz räumt der nächste Start sie weg. Was Windows
+ausführen würde, wird vom Server nie gestartet. In den Explorer gezogene Dateien
+liegen dort bis zum Beenden.
+Die Leser-Sperre schützt auch hier nur das Kennwort: Was das Konto auf dem Server
+darf (lesen, ändern, löschen), darf jeder, der die Verbindung öffnen darf.
+
+Absturzberichte
+Nach einem Absturz liegt unter %LOCALAPPDATA%\Remoteject\crashes eine Textdatei mit
+Version, Zeit, Programmstelle und Fehlermeldung. Meldungen werden vor dem ersten
+Textinhalt abgeschnitten, damit nie ein Kennwort hineingerät. Die Berichte bleiben auf
+diesem PC (höchstens die letzten 20), verschickt wird nichts.
+
+SSH-Schlüssel (Optionen > SSH-Schlüssel)
+Die Ansicht liest und schreibt Dateien des Windows-Benutzers: den Ordner .ssh in
+seinem Profil und weitere Ordner, die er selbst hinzufügt (privater und
+öffentlicher Schlüssel, .ppk, config, known_hosts). Gelöschte Schlüssel gehen in
+den Papierkorb, vor jeder Änderung an der config entsteht eine Sicherung
+(config.old). In der Datenbank steht nichts davon, nur die Spaltenbreiten und die
+Liste der weiteren Ordner liegen in der lokalen Einstellungsdatei. Kennwörter
+von Schlüsseln stehen nur im Speicher, solange ein Dialog offen ist, nie in
+Logbuch oder Meldungen. Ein privater Schlüssel verlässt den Rechner nicht;
+kopiert wird nur der öffentliche. Die Ansicht gilt für alle Rollen, sie betrifft
+nur Dateien dieses Windows-Benutzers.
+
+Anmeldung am VNC-Server
+Der eingebaute Viewer nimmt die erste Anmeldeart, die der Server anbietet und die
+er kennt. Manche davon schicken Benutzername und Kennwort im Klartext (VeNCrypt
+Plain, Tight mit Unix-Logon). Davor fragt das Programm bei jeder Verbindung, auch
+wenn die Anmeldung hinterlegt ist; das Ja gilt nur für diese eine. Ohne Frage geht
+es durch einen SSH-Tunnel, der bis zum VNC-Server selbst reicht. Hat sich ein
+Server bisher mit einem Schlüssel ausgewiesen und tut es nicht mehr, gilt
+"Trotzdem verbinden" ebenfalls nur für diese Verbindung.
+
+SSH-Tunnel für VNC
+Der Tunnel läuft über ssh.exe von Windows, ohne offenen Port auf dem PC.
+- Einen unbekannten SSH-Server bestätigt immer der Benutzer, der Dialog zeigt den
+  Text von ssh. Gemerkt wird der Schlüssel in der known_hosts des Windows-
+  Benutzers. Weist sich der Server anders aus als gemerkt, bricht die Verbindung
+  ab, bevor ein Kennwort hinausgeht. Eine ssh-Konfiguration, die diese Prüfung
+  abschaltet (StrictHostKeyChecking no), gilt für den Tunnel nicht.
+- Kennwörter stehen in keiner Befehlszeile, Datei oder Umgebungsvariable. ssh.exe
+  fragt über einen Hilfsaufruf der Remoteject.exe, der die Antwort über eine Pipe
+  vom laufenden Programm holt. Sie ist nur für denselben Windows-Benutzer offen,
+  antwortet nur Prozessen dieses Tunnels mit passendem Einmal-Token und schließt,
+  sobald der Tunnel steht.
+- Das hinterlegte Kennwort beantwortet genau eine Frage danach, die Passphrase nur
+  die nach dem eingetragenen Schlüssel. Alles andere fragt der Dialog.
+- Verschlüsselt ist die Strecke bis zum SSH-Server. Steht der VNC-Server auf einem
+  anderen Rechner dahinter, ist das Stück dorthin offen.
+
+Eingebautes SSH-Terminal
+Das Terminal im Tab startet ssh.exe von Windows in einer Pseudokonsole, mit
+denselben festen Optionen wie der SSH-Tunnel: einen unbekannten Server bestätigt
+der Benutzer, ein geänderter Schlüssel bricht ab, bevor ein Kennwort hinausgeht.
+- Kennwort und Passphrase gehen wie beim Tunnel nur über den Hilfsaufruf der
+  Remoteject.exe an ssh.exe (Pipe nur für denselben Windows-Benutzer, Antwort nur
+  an Prozesse dieser Sitzung mit passendem Einmal-Token), nie über Befehlszeile,
+  Datei, Umgebungsvariable oder das Terminal selbst. Das hinterlegte Kennwort
+  beantwortet genau eine Frage danach, alles andere fragt ein Dialog. Mit
+  Schlüsseldatei ist es deren Passphrase und geht nie an den Server. Ist ssh.exe
+  beendet, ist auch die Pipe zu, selbst wenn der Tab mit einer Fehlermeldung
+  stehen bleibt.
+- PuTTY-Schlüssel (.ppk) und in der Datenbank abgelegte Schlüssel kann ssh.exe
+  nicht selbst lesen. Das Programm schreibt sie im OpenSSH-Format in eine Datei im
+  Ordner Temp des Datenordners, verschlüsselt mit einer zufälligen
+  Einmal-Passphrase. Die steht nur im Speicher und geht wie ein Kennwort über den
+  Hilfsaufruf an ssh.exe. Die Datei darf schon beim Anlegen nur der eigene
+  Windows-Benutzer lesen. Lässt sich das dort nicht setzen (Netzlaufwerk, FAT),
+  nimmt es den Temp-Ordner des Windows-Benutzers, sonst verbindet es nicht.
+  Ein schon verschlüsselter OpenSSH-Schlüssel aus der Datenbank kommt unverändert
+  hinein, seine Passphrase ist das hinterlegte Kennwort. Ein Schlüssel im alten
+  PEM-Format ("BEGIN RSA PRIVATE KEY"), den das Programm nicht lesen kann, kommt
+  ebenso unverändert hinein, ohne eigene Passphrase also unverschlüsselt.
+- Die Datei verschwindet 10 Sekunden, nachdem ssh.exe die Passphrase bekommen hat,
+  spätestens beim Ende oder Schließen des Tabs (ein unverschlüsselter PEM-Schlüssel
+  erst dann). Reste nach einem Absturz löscht das Programm beim nächsten Start, im
+  Ordner Temp des Datenordners; im Temp-Ordner des Windows-Benutzers bleiben sie
+  liegen, bis Windows oder der Benutzer ihn aufräumt.
+- Die Mitschrift (Haken "Mitschrift schreiben", Standard aus) steht als
+  unverschlüsselte Textdatei im Datenordner. Darin steht, was im Terminal zu sehen
+  war, also auch Geheimnisse, die der Server anzeigt. Was ssh.exe über den
+  Hilfsaufruf erfragt, steht nie darin.
+
+Geschützte Ordner: was sie schützen
+Ein geschützter Ordner (Kontextmenü "Rechte am Ordner…", nur Administratoren)
+hat einen eigenen Schlüssel. Damit verschlüsselt sind der Ordner, alle Ordner
+und Verbindungen darunter, die Anmeldedaten und Einstellungen in seinem Bereich
+und die Texte der Protokolleinträge dazu.
+- Den Schlüssel bekommt jedes Mitglied verpackt mit seinem eigenen Konto-
+  schlüssel, und nur Konten, deren Schlüssel signiert ist. Administratoren sind
+  immer Mitglied und dürfen darin immer ändern.
+- Ohne den Schlüssel lässt sich nichts davon lesen, auch nicht mit einem
+  veränderten Programm oder einem SQLite-Programm. Das Programm zeigt solche
+  Ordner nirgends an.
+- Am Remoteject-Server nimmt der Server Änderungen darin nur von Mitgliedern
+  mit "darf ändern" (und Administratoren) an. Schutz und Freigaben ändern nur
+  Administratoren.
+- Anmeldedaten und Einstellungen lassen sich nur Ordnern und Verbindungen in
+  ihrem Bereich zuordnen. Wer einen Ordner lesen kann, kann auch dessen
+  Anmeldedaten lesen, über eine Zuordnung kommt nichts in einen anderen Bereich.
+- Entzug: Nimmt ein Administrator jemandem im Dialog die Freigabe, bekommt der
+  Ordner im selben Schritt einen neuen Schlüssel, und alles darin wird neu
+  verschlüsselt. Wird ein Konto gesperrt oder ist es nicht mehr
+  Administrator, geht es in zwei Stufen: sofort fallen alle seine Freigaben weg
+  (neue Fassungen der Datei enthalten keinen Schlüssel mehr für das Konto, der
+  Server nimmt von ihm dort keine Änderung mehr an), danach bekommen die Ordner einen
+  neuen Schlüssel. Hat ein verbleibendes Mitglied noch keinen signierten
+  Schlüssel (noch nie angemeldet), wartet diese zweite Stufe; Sicherheit >
+  Benutzerverwaltung zeigt das an, "Jetzt erneuern" versucht es erneut. Am
+  Remoteject-Server holt es auch das Programm eines angemeldeten
+  Administrators von selbst nach.
+
+Geschützte Ordner: was sie nicht schützen
+- Ein Administrator sieht alles, außer den persönlichen Bereichen der anderen.
+- Wer ein Nicht-Mitglied ist, sieht in der Datei trotzdem, dass es geschützte
+  Ordner gibt, wie viele es sind, wo sie im Baum hängen und wie sie verschachtelt
+  sind, wie viele Ordner, Verbindungen, Anmeldedaten und Einstellungen darin
+  liegen, wer Mitglied ist und wer darin ändern darf, wer wann etwas geändert
+  hat und welche Art von Änderung (etwa "Verbindung verschoben"). Namen, Hosts,
+  Benutzer, Kennwörter und die übrigen Inhalte sieht er nicht.
+- Ein Entzug wirkt nur auf Neues. Was ein früheres Mitglied schon hat, bleibt
+  lesbar: eine ältere Kopie der Datei (etwa die Kopie auf dem PC oder eine
+  Sicherung) samt dem darin verpackten alten Schlüssel, alles, was es sich
+  herauskopiert oder notiert hat, und sein Logbuch auf dem eigenen PC (dort
+  stehen etwa die Namen der Verbindungen, mit denen es verbunden hat).
+- Bis der neue Schlüssel da ist (zweite Stufe), ist alles im Ordner noch mit dem
+  alten Schlüssel verschlüsselt, auch was in dieser Zeit neu hinzukommt. Wer den
+  alten Schlüssel noch hat, kann das in jeder neueren Fassung der Datei lesen,
+  die er bekommt. Erst nach dem neuen Schlüssel ist er bei neuen Fassungen
+  draußen.
+- Wer den Server übernimmt oder die Datenbankdatei ändern kann, liest Vorhandenes
+  nicht. Er könnte einem Mitglied aber einen eigenen Ordnerschlüssel unterschieben:
+  der bisherige Inhalt des Ordners verschwindet dann aus der Anzeige, und was
+  danach neu hineinkommt, kann er lesen. Das gilt auch für den persönlichen
+  Bereich. Ist ein Ordner plötzlich leer, darin nichts neu anlegen und erst
+  den Server prüfen.
+- Anmeldedaten und Einstellungen aus der Wurzel bleiben für alle lesbar, auch
+  wenn sie in einem geschützten Ordner zugeordnet sind. Beim ersten Schützen
+  wandert, was nur innerhalb des Ordners benutzt wird, in seinen Bereich; was
+  auch außerhalb benutzt wird, bleibt in der Wurzel, und der Dialog nennt es.
+- Innerhalb des Ordners gelten die Rollen wie sonst: ein Leser, der Mitglied
+  ist, unterliegt der Leser-Sperre und ihren Grenzen (oben), ein Bearbeiter mit
+  "darf ändern" kann einen Host umbiegen und so ein geerbtes Kennwort abgreifen.
+- Den Bereich vorhandener Anmeldedaten und Einstellungen ändert im Programm nur
+  ein Administrator. Der Server prüft das nicht: ein Bearbeiter mit "darf
+  ändern" im alten und im neuen Bereich kann einen Eintrag mit einem
+  veränderten Programm dorthin verlegen.
+
+Datenbankschlüssel erneuern: was es schützt
+Sicherheit > Datenbankschlüssel erneuern… (nur Administratoren) tauscht den Schlüssel, unter dem
+alles Gemeinsame verschlüsselt ist (Wurzel, Verbindungen, Anmeldedaten, Einstellungen), und
+versiegelt alles neu. Den neuen Schlüssel bekommt jedes aktive Konto
+verpackt mit seinem eigenen Schlüssel, auch jedes pausierte; gesperrte Konten bekommen keinen und verlieren
+den Zugang zur Datenbank, bis ein Administrator ihr Kennwort zurücksetzt. Nach dem
+Sperren oder Entfernen eines Kontos bietet die Benutzerverwaltung es an.
+
+Konto pausieren: was es ist und was nicht
+In der Benutzerverwaltung hat jedes Konto einen Status. Gesperrt heißt: keine Anmeldung, alle
+Freigaben in geschützten Ordnern fallen weg, und beim Erneuern des Datenbankschlüssels geht
+der Zugang ganz verloren. Pausiert heißt nur: keine Anmeldung. Der Server weist das Konto ab
+und beendet eine offene Sitzung bei der nächsten Anfrage, Kennwort, OTP, Schlüsseldatei,
+Freigaben und persönlicher Bereich bleiben, auch neue Schlüssel bekommt es weiter.
+- Pausieren ist kein Schutz vor jemandem, dem man nicht mehr traut: Das Konto behält seine
+  Schlüssel, eine Kopie der Datenbank auf seinem PC bleibt damit lesbar. Dafür sperren und
+  den Datenbankschlüssel erneuern.
+- Verlass ist darauf nur mit dem Server. Bei einer Datenbankdatei ohne Server weist nur das
+  Programm das Konto ab: Eine offene Sitzung läuft weiter (das gilt auch beim Sperren).
+
+Datenbankschlüssel erneuern: was es nicht schützt
+- Was ein früheres Konto schon hat, bleibt lesbar: eine ältere Kopie der Datei (die Kopie
+  auf dem PC, eine Sicherung) samt dem alten Schlüssel, alles, was es sich herauskopiert
+  oder notiert hat. Kennwörter, die darin standen, gehören an den Systemen selbst geändert.
+- Die Protokolleinträge selbst werden nicht umgeschrieben, sonst bräche ihre Kette.
+- Geschützte Ordner und persönliche Bereiche behalten ihre eigenen Schlüssel; ein Entzug dort
+  ist die Sache der Rechte am Ordner (siehe oben).
+- Konten, die sich lange nicht angemeldet haben, übernehmen den neuen Schlüssel erst bei
+  der nächsten Anmeldung mit dieser Programmversion.
+
+Änderungsprotokoll
+Jede Änderung an der Datenbank steht signiert und verkettet im Protokoll, außer an den
+eigenen Einstellungen und Favoriten der Konten. Sicherheit > Änderungsprotokoll zeigt es
+Administratoren und prüft dabei Kette und Signaturen. Die Texte nennen den Eintrag und
+die geänderten Felder, keine Werte (nur bei einer Umbenennung den alten Namen), im
+persönlichen Bereich nur den Eintrag. Sie sind mit dem Schlüssel des Ordners versiegelt,
+in dem der Eintrag liegt, wer ihn nicht öffnen kann, liest auch den Text nicht. Wird der
+Schutz eines Ordners aufgehoben, geht dessen Schlüssel verloren: die Texte aus der Zeit
+davor kann danach niemand mehr lesen, Vorgang, Konto und Zeit bleiben. Zeiten kommen von der Uhr des PCs, der geschrieben hat. Das Programm
+zeigt das Protokoll nur Administratoren; Vorgang, Konto und Zeit stehen aber
+unverschlüsselt in der Datei, und die Texte außerhalb geschützter Ordner kann mit einem
+eigenen Programm jedes Konto der Datenbank lesen.
+
+RustDesk-Adressbuch
+Adresse und Token stehen in den persönlichen Einstellungen des Kontos, verschlüsselt
+für das eigene Konto wie die Favoriten: auch ein Administrator liest sie nicht. Ein
+Token mit Leserecht auf Adressbuch und Geräte genügt; Schreibrecht auf das Adressbuch
+braucht er nur, um Geräte aufzunehmen. Mehr soll er nicht dürfen: wer den Token hat, kann
+damit alles, was er darf, auch ohne Remoteject. Remoteject selbst nimmt nur auf,
+er entfernt nichts, und was schon im Adressbuch steht, lässt er, wie es ist. Geräte und
+Kennwörter aus dem Adressbuch stehen nur im Arbeitsspeicher, nicht in der Datenbank.
+Das Logbuch dieses PCs nennt Name und ID der verbundenen und aufgenommenen Geräte, nie
+Kennwörter. Ein Kennwort aus einem geteilten Adressbuch geht beim Verbinden über
+die Befehlszeile an RustDesk und ist dort für Programme desselben Benutzers und für
+Administratoren des PCs kurz sichtbar; abschaltbar in den Einstellungen. Ohne https laufen
+Token und Kennwörter unverschlüsselt durchs Netz.
+
+Persönlicher Bereich: was ihn schützt
+Jedes Konto kann sich einen persönlichen Bereich anlegen (Sicherheit > Persönlichen
+Bereich anlegen). Er ist ein geschützter Ordner mit eigenem Schlüssel, der nur
+seinem Besitzer gehört.
+- Den Schlüssel bekommt nur der Besitzer, verpackt mit seinem eigenen, signierten
+  Kontoschlüssel. Kein Administrator bekommt ihn, Freigaben gibt es dort nicht.
+  Ist ein Notfallschlüssel eingerichtet, liegt er zusätzlich für diesen verpackt
+  in der Datei; öffnen lässt sich das nur mit der Notfalldatei (unten).
+  Ohne den Schlüssel lässt sich nichts darin lesen (Ordner, Verbindungen,
+  Anmeldedaten, Einstellungen, die Texte der Protokolleinträge dazu), auch nicht
+  mit einem veränderten Programm oder einem SQLite-Programm.
+- Am Remoteject-Server ändert im Bereich nur sein Besitzer etwas, mit jeder
+  Rolle. Ein Administrator kann dort nichts ändern, hinzufügen oder sich
+  freigeben; die Ausnahmen sind das Verwerfen des Bereichs eines entfernten
+  Kontos und das Übernehmen mit dem Notfallschlüssel (unten). Der Besitzer lässt
+  sich nicht ändern, und keine Zeile wechselt zwischen Team und Bereich.
+- Anlegen, Ändern und Wiederherstellen gehen erst, wenn das Konto seinen
+  Schlüssel selbst bestätigt hat, also nach dem eigenen Kennwortwechsel. Nach
+  dem Anlegen eines Kontos und nach einem Kennwort-Reset kennt der Administrator
+  das Startkennwort; bis zum eigenen Wechsel nimmt der Server am Bereich nichts
+  an. Er prüft das am Stand vor dem Upload.
+- Nach einem Reset ist der Bereich gesperrt: der Schlüssel ist noch mit dem
+  alten Kontoschlüssel verpackt, den es nicht mehr gibt. Zurück geht es nur mit
+  dem Wiederherstellungscode (beim Anlegen und bei jedem neuen Schlüssel
+  einmal angezeigt, nirgends gespeichert) oder mit der Schlüsseldatei, an die
+  der Bereich gebunden ist: die das Konto benutzt hat, als der Bereich zuletzt
+  offen war. Eine neue Schlüsseldatei, solange er gesperrt ist, ändert daran
+  nichts.
+  Für beide steht der Schlüssel des Bereichs zusätzlich in der Datei,
+  verschlüsselt mit einem Schlüssel, der nur aus dem Code bzw. aus der
+  Schlüsseldatei entsteht. Kein Administrator kennt einen davon.
+- Ein neuer Wiederherstellungscode und eine neue (oder entfernte)
+  Schlüsseldatei geben dem Bereich einen neuen Schlüssel: alles darin wird
+  damit neu verschlüsselt, und es gibt jedes Mal auch einen neuen Code. Ist der
+  Bereich beim Wechsel der Schlüsseldatei gesperrt, geschieht das beim
+  Wiederherstellen: es bindet den Bereich an die Schlüsseldatei, die das Konto
+  dann benutzt, oder an keine; ersetzt das die bisherige Bindung (auch nach
+  einem Reset ohne Schlüsseldatei), gibt es dabei den neuen Schlüssel und einen
+  neuen Code. Der alte Code und die ersetzte Schlüsseldatei öffnen danach nur
+  noch ältere Kopien der Datei, und darin nur den Stand von damals; nichts,
+  was nach dem Wechsel dazukommt, lässt sich mit ihnen lesen.
+- Im Bereich erbt nichts aus dem Team, und Anmeldedaten und Einstellungen des
+  Bereichs lassen sich nur dort zuordnen. Ein Team-Eintrag kommt also nicht
+  über eine Vererbung in den Bereich, und nichts aus dem Bereich wirkt im Team.
+
+Persönlicher Bereich: was er nicht schützt
+- Ohne Wiederherstellungscode und ohne Schlüsseldatei ist der Bereich nach einem
+  Reset verloren, niemand kann ihn wieder öffnen, auch kein Administrator; nur
+  ein schon hinterlegter Stand lässt sich nach dem Sperren des Kontos mit
+  dem Notfallschlüssel übernehmen. Es bleibt sonst nur, ihn zu verwerfen
+  (Sicherheit > Gesperrten Bereich verwerfen) und einen neuen anzulegen.
+- Der Code und die Schlüsseldatei öffnen den Bereich jeder für sich, ohne
+  Kennwort, für jeden, der auch eine Kopie der Datenbank hat (etwa die Kopie
+  auf dem PC oder eine Sicherung). Beide getrennt vom PC aufheben. Der Knopf
+  "Kopieren" legt den Code in die Zwischenablage; mit dem
+  Zwischenablageverlauf von Windows (Win+V) oder dessen Synchronisierung
+  bleibt er dort stehen.
+- Ältere Kopien der Datei behalten den alten Stand: die Kopie auf dem PC
+  jedes Kontos, Sicherungen und frühere Fassungen am Server. Wer den alten
+  Code oder die alte Schlüsseldatei und so eine Kopie hat, liest darin den
+  Bereich, wie er damals war.
+- Der neue Schlüssel ersetzt den alten nicht ganz: der Besitzer behält die
+  alten Schlüssel, damit er ältere Protokolltexte seines Bereichs weiter
+  lesen kann. Wer nur einen alten Schlüssel hat, liest in neueren Fassungen
+  der Datei genau diese Protokolltexte von vor dem Wechsel, die ohnehin schon
+  in seiner alten Kopie standen, und sonst nichts.
+- Ein Administrator sieht, dass ein Konto einen Bereich hat, wie viele Ordner,
+  Verbindungen, Anmeldedaten und Einstellungen darin liegen und im Protokoll,
+  dass und wann darin etwas geändert wurde und welche Art von Änderung (etwa
+  "Verbindung angelegt"). Was geändert wurde, Namen, Hosts, Benutzer und
+  Kennwörter sieht er nicht. Sicherheit > Änderungsprotokoll lässt diese Einträge
+  weg und nennt nur ihre Zahl; in der Datei selbst stehen sie.
+- Wer nach einem Reset das Startkennwort kennt, kann sich als das Konto
+  anmelden und den gesperrten Bereich verwerfen. Öffnen kann er ihn ohne Code
+  oder Schlüsseldatei nicht. Verwerfen geht erst nach dem verlangten
+  Kennwortwechsel; danach passt das Kennwort des Besitzers nicht mehr, er
+  merkt es also bei der nächsten Anmeldung.
+- Entfernt ein Administrator ein Konto mit Bereich, verlangt das Programm, den
+  Bereich vorher zu übernehmen oder ausdrücklich zu verwerfen; verworfen wird er
+  samt allem darin endgültig gelöscht. Löschen kann der Administrator ihn so,
+  lesen nur mit der Notfalldatei. Sperren und Herabstufen lassen den
+  Bereich stehen.
+- Im eigenen Bereich sieht auch ein Leser die Kennwörter, die Leser-Sperre gilt
+  dort nicht. Was auf dem PC des Besitzers geschieht (Logbuch mit den Namen
+  der Verbindungen, Debugger, verändertes Programm), schützt der Bereich nicht.
+
+Notfallschlüssel: was er kann
+Sicherheit > Notfallschlüssel… (nur Administratoren) richtet einen Notfallschlüssel
+der Firma ein. Das Programm schreibt eine Notfalldatei (.rdpmkey) mit zwei
+geheimen Schlüsseln: einem, für den die persönlichen Bereiche zusätzlich
+verpackt werden, und einem, der einen späteren Wechsel unterschreibt. In der
+Datenbank stehen nur die öffentlichen Teile.
+- Jedes Programm verpackt den Schlüssel seines persönlichen Bereichs zusätzlich
+  für den Notfallschlüssel, nach der Anmeldung und nur, wenn es fehlt oder
+  veraltet ist. Öffnen lässt sich das nur mit der Notfalldatei; Administratoren
+  ohne sie sehen weiter nichts.
+- Admin-Unterschrift: Wer einrichtet, wechselt oder neu bestätigt, unterschreibt
+  den Notfallschlüssel mit dem Signierschlüssel seines Kontos. Ein Programm
+  hinterlegt nur, wenn diese Unterschrift von einem nicht entfernten Konto mit
+  signierter Administratorrolle stammt. Wer nur die Datei oder den Server
+  beschreiben kann, schiebt so keinen eigenen Notfallschlüssel unter. Wird der
+  Unterzeichner entfernt oder herabgestuft, hinterlegt niemand mehr, bis ein
+  anderer Administrator mit "Neu bestätigen…" neu unterschreibt; das verlangt
+  die aktuelle Notfalldatei.
+- Wechseln verlangt die bisherige Notfalldatei, ihr Signierschlüssel
+  unterschreibt den neuen. Am Remoteject-Server braucht jede Änderung die
+  gültige Unterschrift des hochladenden Administrators, ein neuer Schlüssel
+  zusätzlich die Unterschrift des bisherigen; entfernen lässt er sich nie. Ein
+  Administrator ohne die Datei tauscht ihn also nicht gegen einen eigenen.
+- Übernehmen (Benutzerverwaltung > "Persönlichen Bereich übernehmen…") geht nur
+  durch Administratoren, nur bei gesperrten Konten, nur mit der passenden
+  Notfalldatei und nur ganz oder gar nicht; der Server lehnt es bei aktiven
+  Konten ab. Der Bereich wird ein geschützter Ordner "Übernommen: Name (Datum)"
+  für alle nicht gesperrten Administratoren, mit neuem Schlüssel für ihn und alles darin,
+  denn die ausgeschiedene Person kennt den alten. Darin erbt nichts aus dem
+  Team, auch keine Team-Anmeldedaten über eine Zuordnung, die die Person selbst
+  eingebaut hat. Das Protokoll verzeichnet Einrichten, Wechseln, Bestätigen,
+  Hinterlegen und Übernehmen.
+
+Notfallschlüssel: was er nicht kann
+- Die Notfalldatei kennt keine Regeln. Wer sie und eine Kopie der Datenbank hat
+  (die Kopie auf einem PC, eine Sicherung), kann alle darin hinterlegten
+  Bereiche lesen, auch die aktiver Konten, ohne Protokolleintrag. Nur das
+  Programm und der Server beschränken das Übernehmen auf gesperrte Konten.
+  Deshalb gehört die Datei in den Tresor, nie in den Datenordner und nicht
+  dauerhaft auf einen PC.
+- Ohne die Datei gibt es kein Übernehmen, kein Wechseln und kein Neu bestätigen.
+  Eine verlorene Datei lässt sich nicht ersetzen, und abschalten lässt sich der
+  Notfallschlüssel nicht. Am besten zwei Kopien an getrennten Orten.
+- Hinterlegt ist nur, was ein Programm nach dem Einrichten hinterlegt hat: wer
+  sich danach nicht mehr angemeldet hat, hat keinen Notfallzugriff. Ein
+  gesperrter Bereich (nach einem Reset) wird erst nach dem Wiederherstellen
+  hinterlegt, ein veralteter Stand wird nicht übernommen.
+- Nach einem Wechsel bleiben die Bereiche gesperrter Konten unter dem
+  bisherigen Schlüssel hinterlegt, sie melden sich nicht mehr an. Zum Übernehmen
+  braucht es dort die bisherige Datei; der Dialog nennt diese Konten beim
+  Wechseln. Auch aktive Konten, die sich seit dem Wechsel nicht angemeldet
+  haben, hängen bis zur nächsten Anmeldung am bisherigen Schlüssel: wird so ein
+  Konto vorher gesperrt, braucht das Übernehmen die bisherige Datei. Sie
+  deshalb eine Weile aufheben.
+- Für den Team-Bereich und geschützte Ordner gibt es keinen Notfallzugriff,
+  dafür sind die Administratoren da.
+- Bei einer Datenbankdatei ohne Server prüft nur das Programm den Wechsel. Ein
+  Administrator, der die Datei mit einem SQLite-Programm bearbeitet, könnte
+  einen eigenen Notfallschlüssel eintragen; die Programme hinterlegen danach für
+  diesen. Und wer die Datei beschreiben kann, kann einen früheren, noch gültig
+  unterschriebenen Eintrag des Notfallschlüssels zurückholen: die Programme
+  hinterlegen dann wieder für den alten Schlüssel, und wer dessen Notfalldatei
+  noch hat, liest auch, was danach hinterlegt wird. Am Server geht beides nicht,
+  er nimmt einen anderen Notfallschlüssel nur mit der Unterschrift des
+  bisherigen an.
+
+Superadmin: was er ist
+Der Superadmin ist das Notfallkonto der Firma: ein Administratorkonto
+"superadmin" mit Kennwort und eigener Schlüsseldatei, für den Fall, dass kein
+Administrator mehr hineinkommt, alle ausgeschieden sind oder einer die anderen
+aussperrt. Mehr Rechte als ein Administrator hat er nicht, persönliche Bereiche
+anderer liest auch er nicht.
+- Aktivieren (Sicherheit > Superadmin aktivieren…) und neu einrichten (Sicherheit >
+  Superadmin neu einrichten…) gehen nur durch einen angemeldeten
+  Administrator und nur mit der aktuellen Notfalldatei. In der Datenbank steht
+  dazu ein Eintrag "dieses Konto ist der Superadmin", unterschrieben mit dem
+  Signierschlüssel der Notfalldatei und an diese Datenbank gebunden. Ohne die
+  Datei macht sich kein Administrator selbst zum Superadmin.
+- Kein anderes Konto kann ihn sperren, herabstufen, entfernen, umbenennen,
+  sein Kennwort oder OTP zurücksetzen oder ihm Pflichtfaktoren setzen. Aus einem
+  geschützten Ordner nehmen ihn andere Konten nicht heraus; hebt jemand den
+  Schutz eines Ordners auf oder löscht ihn, entfällt dort auch sein Zugriff. Er
+  selbst ändert Kennwort, Schlüsseldatei und OTP wie jedes Konto; die
+  Schlüsseldatei kann er austauschen, aber nicht abschalten.
+- Ältere Versionen von Remoteject (vor dieser) kennen den Superadmin nicht und
+  behandeln ihn als Leser. Sie müssen aktualisiert werden, bevor er eingesetzt
+  wird.
+- Wechseln des Notfallschlüssels unterschreibt den Eintrag mit dem neuen
+  Schlüssel neu. Ob der Notfallschlüssel gerade als bestätigt gilt, spielt für
+  den Superadmin keine Rolle: sonst schaltete ein Administrator den Schutz ab,
+  indem er den Unterzeichner herabstuft.
+- Das Protokoll verzeichnet "Superadmin aktiviert" und "Superadmin neu
+  eingerichtet". Seine Anmeldungen schreiben nichts ins Protokoll, am Server
+  stehen sie im Serverlog.
+
+Superadmin: Grenzen
+- Kennwort und Schlüsseldatei gehören in den Tresor, getrennt von der
+  Notfalldatei. Wer beides hat, ist Administrator; die Notfalldatei allein
+  meldet niemanden an.
+- Neu einrichten verlangt die Anmeldung eines Administrators. Sind Kennwort
+  oder Schlüsseldatei des Superadmin verloren und kommt kein anderer
+  Administrator mehr hinein, bleibt nur die Sicherung. Ein Weg vom
+  Anmeldebildschirm nur mit der Notfalldatei würde diese zum Generalschlüssel
+  machen und ist deshalb nicht vorgesehen.
+- Bei einer Datenbankdatei ohne Server schützt nur das Programm. Wer die Datei
+  mit einem SQLite-Programm bearbeitet, kann das Konto am Programm vorbei
+  ändern oder entfernen. Am Remoteject-Server geht das nicht: er nimmt
+  Kennwort, Rolle und Status des Superadmin nur vom Konto selbst oder mit
+  einem neu unterschriebenen Eintrag an.

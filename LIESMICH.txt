@@ -1,0 +1,250 @@
+Remoteject 5.0.4
+================
+
+Verwaltung von RDP-, SSH- (PuTTY), VNC-, Web- und anderen Verbindungen in einem Fenster, mit
+Ordnerbaum, vererbten Anmeldedaten und Einstellungen.
+
+Starten: Remoteject.exe doppelklicken. Es braucht keine Installation und keine weiteren Dateien.
+Beim allerersten Start fragt die Ersteinrichtung, wo die Daten liegen sollen: im Benutzerprofil
+oder portabel neben der exe. Auch eine Datensicherung lässt sich dort einspielen. Danach legt man
+auf dem Startbildschirm eine Datenbank an oder öffnet eine.
+
+Datenablage:
+- Portabel ("Portable Installation"): Ordner data neben Remoteject.exe. Geht nur,
+  wenn der Programmordner beschreibbar ist.
+- Sonst: %APPDATA%\Remoteject\<Programmordner>, je Benutzer.
+
+Pakete:
+- ...-portable.zip: Ordner Remoteject, irgendwohin entpacken und starten.
+- ...-user.msi: nur für den eigenen Benutzer, ohne Adminrechte, nach
+  %LOCALAPPDATA%\Programs\Remoteject. Portabel geht dort auch.
+- ...-system.msi: für alle Benutzer nach Programme\Remoteject, braucht Adminrechte. Die Daten
+  liegen dann je Benutzer in %APPDATA%\Remoteject\...
+Beim Deinstallieren bleiben die Daten liegen.
+
+Updates: Remoteject sucht bei jedem Start nach einer neuen Version (abschaltbar unter
+Optionen > Einstellungen > Allgemein > LiveUpdate), jederzeit auch über
+Hilfe > Nach Updates suchen. Jede neue Version ist vom
+Herausgeber signiert und wird vor dem Installieren geprüft. Angeboten wird nie eine Version, die
+neuer ist als einer der Remoteject-Server in der Datenbankliste.
+Liegt die Datenbank auf einem Remoteject-Server, kommt die neue Version nach der Anmeldung von dort. Ein Administrator kann das für alle abschalten (Optionen > Datenbank-Einstellungen > Update-Dienst).
+- Portabel und user.msi: Die Programmdatei wird ausgetauscht, neu gestartet wird erst auf
+  Nachfrage, weil dabei alle offenen Verbindungen getrennt werden.
+- system.msi: Remoteject sucht nicht von selbst und zeigt neue Versionen nur an, installiert werden
+  sie über die Softwareverteilung. Erkannt wird diese Installation an der Datei centrally-managed.txt
+  neben Remoteject.exe.
+
+Konten und Rollen: Eine Datenbank kann mehrere Konten haben, jedes mit eigenem
+Kennwort. Administratoren legen sie unter Sicherheit > Benutzerverwaltung an und
+geben jedem eine Rolle: Administrator (darf alles), Bearbeiter (Ordner,
+Verbindungen, Anmeldedaten und Einstellungsprofile) oder Leser (verbindet, ändert
+nichts außer dem eigenen Konto). Ein neues Konto bekommt ein Startkennwort, das
+der Dialog einmal anzeigt; bei der ersten Anmeldung wird es durch ein eigenes
+ersetzt (mindestens 8 Zeichen). Mehrere Personen an derselben Datenbank brauchen
+den Remoteject-Server (LIESMICH-SERVER.txt).
+Sicherheit > Anmeldung absichern: zusätzlich eine Schlüsseldatei oder OTP über eine
+Authenticator-App (QR-Code). Ein Administrator kann beides verlangen, dann geht
+es nach der Anmeldung erst weiter, wenn es eingerichtet ist. Mit "Auf diesem PC
+merken" fragt der Server den OTP-Code nur alle 7 Tage; ohne Merken gilt der
+Code bis zum Beenden des Programms. Sicherheit > Anmeldung merken zeigt mit Haken,
+ob die Datenbank auf diesem PC gemerkt ist, und schaltet das an und wieder ab;
+abgeschaltet fragt der nächste Start wieder nach dem Kennwort. Am Server prüft
+der Server den Code, bevor er die Datenbank herausgibt; bei einer Datenbankdatei
+ohne Server und bei der Kopie auf dem PC fragt nur das Programm, die Datei öffnet
+schon der Kontoschlüssel aus Kennwort und Schlüsseldatei (SICHERHEIT.txt). Ein
+verlorenes Handy: ein Administrator setzt das OTP des Kontos zurück.
+Optionen > SSH-Schlüssel (oder der Knopf neben OTP in der Toolbar): zeigt die
+Schlüssel im SSH-Ordner (.ssh im Benutzerprofil) und weitere Ordner, die über
+"Ordner ..." dazukommen. Neu anlegen, Name, Kommentar und Kennwort ändern, als
+PuTTY-Datei speichern, in PuTTYgen öffnen und löschen (Papierkorb); dazu die
+Reiter "config" und "Bekannte Hosts". Geht auch für Leser und ohne Server.
+Leser sehen keine Kennwörter, benutzen sie aber beim Verbinden. Für SSH mit
+Kennwort brauchen sie das eingebaute Terminal oder PuTTY ab Version 0.77. Was die
+Leser-Sperre leistet und wo sie endet: SICHERHEIT.txt.
+Geschützte Ordner: Administratoren schützen einen Ordner über sein Kontextmenü
+"Rechte am Ordner…" (bis zur dritten Ebene) und wählen, wer ihn sieht und wer
+darin ändern darf. Der Ordner und alles darunter ist dann mit einem eigenen
+Schlüssel verschlüsselt, den nur die Mitglieder bekommen; Administratoren sind
+immer Mitglied. Wer kein Mitglied ist, sieht den Ordner nirgends, auch nicht in
+Suche, Übersicht oder Sprungliste. Im Baum steht ein Schloss dahinter.
+Gruppenanmeldedaten und Gruppeneinstellungen haben einen Bereich: die Wurzel
+(für alle lesbar) oder einen geschützten Ordner, in dem man ändern darf.
+Vorbelegt ist der Bereich des markierten Ordners. Zuordnen lassen sie sich nur
+Ordnern und Verbindungen in diesem Bereich, die Auswahllisten bieten nichts
+anderes an; Namen müssen nur je Bereich eindeutig sein. Eigene Anmeldedaten und
+Einstellungen einer Verbindung liegen immer im Bereich ihres Ordners. Welche
+Ordner und Verbindungen eine Gruppe benutzen, steht unter ihren Feldern. Was ein
+geschützter Ordner schützt und was nicht: SICHERHEIT.txt.
+Konto pausieren oder sperren: Sicherheit > Benutzerverwaltung, Feld Status. Pausiert kann sich nur
+nicht anmelden, alles andere bleibt, ein Klick auf Aktiv genügt (Testkonto, Urlaub). Gesperrt
+verliert auch die Freigaben in geschützten Ordnern (jemand verlässt die Firma). Unterschied und
+Grenzen: SICHERHEIT.txt.
+Datenbankschlüssel erneuern: Sicherheit > Datenbankschlüssel erneuern… (nur Administratoren)
+erzeugt einen neuen Schlüssel für alles Gemeinsame und verschlüsselt es neu. Sinnvoll, wenn
+ein Konto nicht mehr dazugehören soll: Nach dem Sperren oder Entfernen eines Kontos
+bietet die Benutzerverwaltung es an (Jetzt erneuern oder Später). Aktive Konten übernehmen den
+neuen Schlüssel von selbst, niemand meldet sich neu an; gesperrte Konten verlieren den
+Zugang ganz, vor dem Aktivieren erst das Kennwort zurücksetzen. Geschützte Ordner und
+persönliche Bereiche behalten ihre eigenen Schlüssel. Was jemand schon kopiert hat, bleibt
+für ihn lesbar: Kennwörter, die darin standen, an den Systemen selbst ändern. Alle PCs
+brauchen dafür diese Version von Remoteject.
+Tastatur: Im Baum Pfeiltasten, Pos1 und Ende, Enter verbindet, F2 benennt um, Entf löscht,
+Strg+Z holt zuletzt Gelöschtes zurück. Strg+Tab und Strg+Umschalt+Tab wechseln den Tab, Strg+W oder Strg+F4 schließt ihn, Strg+F geht ins Suchfeld.
+In Dialogen speichert Strg+S und Esc schließt. Solange man in einer Sitzung oder Webseite arbeitet,
+gehören die Tasten dieser Sitzung.
+
+Absturz: Endet das Programm unerwartet, liegt danach ein Bericht unter
+%LOCALAPPDATA%\Remoteject\crashes, der nächste Start weist darauf hin. Darin stehen Version, Zeit
+und Programmstelle, keine Eingaben und keine Kennwörter. Verschickt wird nichts.
+
+Favoriten: Rechtsklick auf eine Verbindung > "Zu Favoriten hinzufügen" legt sie in den Abschnitt
+"Favoriten" im Baum. Die Liste gehört dem Konto, andere sehen sie nicht.
+Bei einer Datenbank auf dem Remoteject-Server zuerst den Server aktualisieren.
+
+Reihenfolge im Baum: Favoriten, Persönlicher Bereich, RustDesk, Remotehilfe und die Verbindungen
+lassen sich an ihrer Überschrift mit der Maus an eine andere Stelle ziehen, eine Linie zeigt wohin.
+Esc bricht ab. Dasselbe geht über Ansicht > (Abschnitt) > Nach oben und Nach unten, dort lassen
+sie sich auch ausblenden und die Reihenfolge zurücksetzen. Beides gilt für das eigene Konto.
+
+Änderungsprotokoll: Sicherheit > Änderungsprotokoll zeigt Administratoren, wer wann was an der
+gemeinsamen Datenbank geändert hat. Es nennt Einträge und geänderte Felder, aber keine
+Werte oder Kennwörter (nur bei einer Umbenennung den alten Namen). Festgehalten werden nur Änderungen, nicht wer sich wohin verbunden hat.
+
+RDS-Sammlung hinter einem Connection Broker: Die Zeile "loadbalanceinfo" aus der .rdp-Datei des
+RDS-Webzugriffs gehört in die RDP-Einstellungen, Reiter Erweitert, Feld Lastausgleich (ohne das
+"loadbalanceinfo:s:" davor). Ziel der Verbindung ist der Broker. Beim Import der .rdp-Datei
+samt Einstellungen kommt beides von selbst mit.
+
+RustDesk: Das Adressbuch eines RustDesk Server Pro steht auf Wunsch als eigener Abschnitt im
+Baum (Ansicht > RustDesk > Anzeigen, ab Werk aus), Doppelklick startet die Sitzung im installierten RustDesk-Client. Einrichten unter
+Optionen > Einstellungen > Programme > RustDesk: Adresse des Servers (oft http://<server>:21114, besser https)
+und der Key eines Tokens aus dessen Weboberfläche. Er braucht nur das Recht
+"Adressbuch-Berechtigung: Read-only", für die Geräteliste dazu "Geräte: Read-only". Jeder
+trägt seinen eigenen ein. Welche Adressbücher im Baum stehen, legt jeder für sich fest:
+Rechtsklick auf "RustDesk" > Adressbücher auswählen. Prüft der RustDesk-Server
+Zugriffsrechte, muss der RustDesk-Client auf dem PC angemeldet sein. Ein Gerät aus der
+Geräteliste kommt durch Ziehen oder per Rechtsklick in ein Adressbuch, dafür braucht der Token
+"Adressbuch-Berechtigung: Read and write". Alles andere am Adressbuch ändert man in RustDesk.
+
+Remotehilfe: Die Computer aus OUs im Active Directory stehen auf Wunsch als eigener Abschnitt im
+Baum (Ansicht > Remotehilfe > Anzeigen, ab Werk aus), OUs als Ordner. Doppelklick bietet die
+Remoteunterstützung von Windows an (msra /offerRA), am anderen Computer muss jemand angemeldet sein und
+zustimmen. Die OUs trägt ein Administrator für alle ein: Optionen > Datenbank-Einstellungen > Remotehilfe, als
+DN wie OU=Computer,DC=firma,DC=local, mehrere mit Komma oder je Zeile eine. In aufgeklappten Ordnern steht der angemeldete Benutzer vor dem
+PC-Namen (benutzer@PC) und der Monitor ist grün, nicht erreichbare Computer sind blass. Gefragt wird ab Werk jede Minute neu, den Abstand legt
+ein Administrator bei den OUs fest. Den Benutzer sieht nur, wessen Windows-Konto
+auf dem Computer die Sitzungen abfragen darf. Damit das Anbieten klappt, braucht es auf den Computern die
+Gruppenrichtlinie "Remoteunterstützung anbieten" samt Helfern und die Firewall-Freigaben dafür.
+Von einem PC außerhalb der Domäne, etwa zu Hause über VPN: unter Optionen > Einstellungen >
+Programme > Remotehilfe das eigene AD-Konto eintragen, bei Bedarf auch den Domänencontroller (Name
+oder IP), falls er sich über DNS nicht finden lässt. Es liegt verschlüsselt im eigenen Konto. Lehnt
+das AD es ab, fragt Remoteject nicht weiter, damit es nicht gesperrt wird.
+Gespeichert werden davon nur die OUs.
+
+Persönlicher Bereich: Jedes Konto, auch ein Leser, legt sich unter Sicherheit >
+Persönlichen Bereich anlegen einen eigenen Bereich an. Er steht im Baum
+als "Persönlich" und ist nur für das eigene Konto sichtbar, auch
+Administratoren können ihn nicht öffnen (nur bei einem gesperrten Konto mit dem
+Notfallschlüssel übernehmen, siehe unten). Darin legt jede Rolle Ordner,
+Verbindungen, Anmeldedaten und Einstellungen an; nichts darin erbt aus dem
+Team. Verschieben zwischen Team und Bereich geht nicht, Kopieren schon.
+Importe (RDM, RDP-Dateien, Active Directory) gehen für Administratoren
+überallhin, für alle anderen in den eigenen Bereich. Beim Anlegen zeigt das
+Programm einmal einen Wiederherstellungscode: gut aufheben. Eine neue
+Schlüsseldatei bringt einen neuen Code, der alte öffnet dann nur noch ältere
+Kopien der Datei. Nach einem
+Kennwort-Reset durch einen Administrator ist der Bereich gesperrt und öffnet
+sich über Sicherheit > Persönlichen Bereich wiederherstellen nur mit diesem Code
+oder mit der Schlüsseldatei des Kontos wieder; ohne beides ist er verloren.
+Wird ein Konto entfernt, muss sein Bereich vorher übernommen oder nach Rückfrage verworfen
+werden.
+Notfallschlüssel: Sicherheit > Notfallschlüssel… (nur Administratoren) > "Einrichten…" schreibt
+eine Notfalldatei (Remoteject-Notfallschluessel.rdpmkey) an einen frei gewählten Ort. Diese
+Datei gehört in den Tresor der Firma, am besten zwei Kopien an getrennten Orten, danach auf
+dem PC löschen und nie in den Datenordner legen. Ab dann hinterlegt jedes Programm seinen
+persönlichen Bereich zusätzlich für diesen Schlüssel, bei der nächsten Anmeldung von selbst.
+Der Dialog zeigt den Fingerabdruck und wer unterschrieben hat. "Wechseln…" braucht die
+bisherige Notfalldatei; die alte Datei aufheben, solange gesperrte Konten ihren Bereich
+noch darunter haben (der Dialog nennt sie), und eine Weile, bis sich alle neu angemeldet
+haben. Ist das unterschreibende Konto entfernt oder kein
+Administrator mehr, hinterlegt niemand, bis ein Administrator "Neu bestätigen…" mit der
+aktuellen Notfalldatei ausführt. Übernehmen: das Konto in der Benutzerverwaltung sperren,
+dann "Persönlichen Bereich übernehmen…", die Rückfrage mit "Übernehmen…" bestätigen und die
+Notfalldatei wählen. Der Bereich wird ein
+geschützter Ordner "Übernommen: Name (Datum)" für alle nicht gesperrten Administratoren, mit neuem
+Schlüssel; nichts darin erbt aus dem Team. Danach lässt sich das Konto ohne Verwerfen
+entfernen. Ohne Notfalldatei lässt sich kein Bereich übernehmen und der Schlüssel nicht mehr
+wechseln. Was er kann und was nicht: SICHERHEIT.txt.
+Superadmin: das Notfallkonto der Firma, für den Fall, dass kein Administrator mehr
+hineinkommt. Sicherheit > Superadmin aktivieren… (nur Administratoren, erst mit eingerichtetem
+Notfallschlüssel): die aktuelle Notfalldatei wählen, ein Kennwort zweimal eingeben und den
+Speicherort einer neuen Schlüsseldatei wählen (eine vorhandene Datei wird nie überschrieben).
+Das legt das Konto "superadmin" an, angemeldet wird mit diesem Benutzernamen, dem Kennwort
+und der Schlüsseldatei. Kennwort und Schlüsseldatei gehören in den Tresor, getrennt von der
+Notfalldatei; die Schlüsseldatei danach auf dem PC löschen. Andere Konten können den
+Superadmin nicht ändern. Sind Kennwort oder Schlüsseldatei verloren, gibt Sicherheit >
+Superadmin neu einrichten… mit der Notfalldatei neue; das braucht die Anmeldung eines
+Administrators. Ältere Remoteject-Versionen kennen den Superadmin nicht und behandeln ihn
+als Leser; sie müssen vorher aktualisiert werden.
+
+RDP-Anzeigemodi: "Tab" und "Vollbild" laufen im Programm, "Fenster" in einem eigenen Fenster
+mit Taskleisteneintrag, alles über das RDP-Steuerelement von Windows. Eine Sitzung im Tab lässt
+sich per Rechtsklick auf den Tab mit "Als eigenes Fenster lösen" in ein Fenster holen und mit
+"In Tab zurückholen" zurück. RemoteApp, mehrere Monitore, USB-Geräte und Kameras laufen weiter
+über mstsc.exe, ebenso der Modus "Fenster (mstsc)" für das alte Verhalten.
+
+SSH: Verbindungen laufen im eingebauten Terminal im Tab, PuTTY ist dafür nicht nötig. Es nimmt
+ssh.exe von Windows ab Version 8.7 (OpenSSH-Client, optionales Feature von Windows). In den
+Einstellungen der Verbindung steht oben "Terminal: Eingebaut / PuTTY"; was nur PuTTY kann (anderes
+Protokoll, PuTTY-Profil, eigene Befehlszeile, Weiterleitungen, PuTTY-Logging), läuft weiter mit
+PuTTY. Reicht ssh.exe nicht, startet PuTTY mit Hinweis im Logbuch, ohne PuTTY das vorhandene
+ssh.exe im Konsolenfenster; fehlt auch das, steht der Grund im Tab. Kopieren und Einfügen wie im
+Windows-Terminal: Markieren mit der Maus, Strg+C kopiert eine Markierung (ohne geht es an den
+Server), Strg+V fügt ein, Rechtsklick kopiert oder fügt ein. Unbekannte Server bestätigt man einmal,
+gemerkt in der known_hosts des Windows-Benutzers; Server, die PuTTY kennt, fragt es deshalb einmal
+neu. PuTTY-Schlüssel (.ppk) wandelt es beim Verbinden selbst um. Mit "Mitschrift schreiben" landet
+jede Sitzung als Textdatei unter <Datenordner>\terminal\<Verbindung>\.
+
+Dateitransfer: SFTP, FTP und WebDAV sind je eine eigene Verbindungsart, ein anderes Programm ist nicht
+nötig. Die Verschlüsselung bei FTP (AUTH TLS, FTPS) und WebDAV (HTTPS) steht in den Einstellungen. Zu jeder SSH-Verbindung geht es auch ohne eigenen Eintrag: Rechtsklick > "Dateien öffnen".
+Links steht dieser PC, rechts der Server. Doppelklick öffnet Textdateien im
+eingebauten Editor und überträgt andere Dateien auf die andere Seite, Ziehen geht zwischen den Seiten, vom Explorer auf den Tab (in den offenen Ordner des Servers)
+und in den Explorer hinaus (vom Server bis 50 MB, Größeres über den Ordner links). Tasten: Enter
+öffnet oder überträgt, Rück geht einen Ordner hoch, F2 benennt um, F5 lädt neu, F7 legt einen Ordner
+an, Entf löscht (hier in den Papierkorb, auf dem Server endgültig). Strg+P oder der
+Knopf neben der Pfadleiste öffnet bei SFTP ein Terminal im offenen Ordner des Servers. Rechtsklick >
+"Rechte ändern" setzt Rechte, Benutzer und Gruppe, auch rekursiv und nur für Dateien oder nur für
+Ordner; den Besitzer ändern darf auf den meisten Servern nur root. SFTP meldet sich mit den
+Anmeldedaten an, ohne Kennwort mit dem SSH-Agent und den Schlüsseln in .ssh. Neue Server bestätigt
+man einmal: SSH-Schlüssel stehen danach in der known_hosts des Windows-Benutzers, Zertifikate in
+databases.json. Die ssh-Konfiguration (Aliasnamen, Sprungserver) gilt hier nicht. FTP ohne TLS und
+WebDAV ohne HTTPS schicken Kennwort und Dateien offen durchs Netz.
+
+VNC: Neue Verbindungen nutzen den eingebauten Viewer (noVNC) im Tab, ein anderes Programm ist
+nicht nötig. TightVNC und UltraVNC bleiben unter "VNC-Anwendung" wählbar, bestehende Verbindungen
+behalten ihren Viewer. Ohne eigene Einstellung gilt TightVNC, wenn sein Pfad unter
+Optionen > Einstellungen > Programme steht, sonst der eingebaute. Im Rechtsklickmenü des Tabs stehen
+Strg+Alt+Entf, "Nur ansehen" und "Neu verbinden". VNC ist nicht verschlüsselt: Bild und Eingaben
+gehen offen durchs Netz, auch Kennwörter, die in der Sitzung getippt werden. Nimmt der Server sogar
+die Anmeldung nur im Klartext an, fragt Remoteject vorher.
+Zwischenablage mit Krfb (KDE): Enthält ein dort kopierter Text Umlaute oder andere Sonderzeichen,
+fehlen am Ende ein paar Zeichen. Krfb schickt ihn schon gekürzt, das lässt sich hier nicht beheben.
+Verschlüsselt geht es mit dem Haken "Über einen SSH-Tunnel verbinden" (nur eingebauter Viewer).
+Auf dem Server muss dafür ein SSH-Server laufen, der Weiterleitungen erlaubt; der VNC-Server kann
+dann auf 127.0.0.1 beschränkt werden. Ohne SSH-Host geht der Tunnel zum Server der Verbindung
+selbst. Angemeldet wird mit Schlüsseldatei (OpenSSH-Format, kein .ppk), Agent oder Kennwort. Es
+gelten known_hosts und ssh-Konfiguration des Windows-Benutzers. Nötig ist ssh.exe ab Version 8.7
+(OpenSSH-Client, optionales Feature von Windows).
+
+Mitgeliefert wird nur die exe, dazu diese Datei, SICHERHEIT.txt, CHANGELOG.md und die Lizenzen
+(LICENSES.txt). PuTTY (nur noch für Verbindungen, die es brauchen) nimmt
+das Programm aus den Einstellungen, neben Remoteject.exe oder aus dem PATH, ohne PuTTY gehen
+diese über ssh.exe im Konsolenfenster. Den Pfad zu
+TightVNC oder UltraVNC trägt man unter Optionen > Einstellungen > Programme ein. Web-Verbindungen und der
+eingebaute VNC-Viewer brauchen die WebView2-Runtime (in Windows 10/11 enthalten). Der
+Verbindungscheck beim Start zeigt, was fehlt.
+
+Gezeichnet wird auf der CPU, ohne Grafikkarte, OpenGL oder DirectX. Das Programm läuft deshalb
+auch in RDP-Sitzungen, VMs ohne GPU und auf Servern ohne Grafiktreiber.
+
+Neuerungen je Version: CHANGELOG.md

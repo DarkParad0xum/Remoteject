@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Remoteject as an MSI, built by make-release.ps1 with WiX 5 in two flavours.
+  Variables: Version, Scope (perUser | perMachine), Src (folder with Remoteject.exe and the texts), Icon
+    perUser:    %LOCALAPPDATA%\Programs\Remoteject, no admin rights needed.
+    perMachine: Program Files\Remoteject for all users. The data of each user is in %APPDATA%\Remoteject.
+                centrally-managed.txt next to the exe tells the updater to only show new versions there.
+  Never change the UpgradeCodes. The program creates its data itself, uninstalling leaves it alone.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <?if $(Scope) = "perMachine" ?>
+  <?define UpgradeCode = "0E1EBAD8-F5EE-4F7B-81FB-1FD11988AA5C" ?>
+  <?define Title = "Remoteject" ?>
+  <?else?>
+  <?define UpgradeCode = "9A8F9565-E7DF-47FB-B077-A12349FB05EB" ?>
+  <?define Title = "Remoteject (user)" ?>
+  <?endif?>
+  <Package Name="$(Title)" Manufacturer="DarkParad0xum" Version="$(Version)" UpgradeCode="$(UpgradeCode)"
+           Scope="$(Scope)" Language="1033" Codepage="1252" Compressed="yes">
+    <SummaryInformation Description="Remoteject, a manager for remote connections" Manufacturer="DarkParad0xum" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Remoteject is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="remoteject.ico" SourceFile="$(Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="remoteject.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/DarkParad0xum/Remoteject" />
+
+    <?if $(Scope) = "perMachine" ?>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Remoteject" />
+    </StandardDirectory>
+    <?else?>
+    <!-- Program Files is not redirected for per-user installations, so the folder is spelled out -->
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Remoteject" />
+      </Directory>
+    </StandardDirectory>
+    <?endif?>
+
+    <ComponentGroup Id="Program" Directory="INSTALLFOLDER">
+      <Component Id="Exe">
+        <File Id="RemotejectExe" Source="$(Src)\Remoteject.exe" KeyPath="yes" />
+        <!-- Leftovers of an update, same names as in update::is_leftover and update::cleanup -->
+        <RemoveFile Id="UpdOld" Name="Remoteject.exe.old" On="uninstall" />
+        <RemoveFile Id="UpdOldN" Name="Remoteject.exe.old-*" On="uninstall" />
+        <RemoveFile Id="UpdNew" Name="Remoteject.exe.new" On="uninstall" />
+        <RemoveFolder Id="RmInstall" On="uninstall" />
+      </Component>
+      <File Id="Changelog" Source="$(Src)\CHANGELOG.md" />
+      <File Id="Manual" Source="$(Src)\MANUAL.txt" />
+      <File Id="Liesmich" Source="$(Src)\LIESMICH.txt" />
+      <File Id="Security" Source="$(Src)\SECURITY.txt" />
+      <File Id="Sicherheit" Source="$(Src)\SICHERHEIT.txt" />
+      <File Id="Licenses" Source="$(Src)\LICENSES.txt" />
+      <?if $(Scope) = "perMachine" ?>
+      <Component Id="Managed">
+        <File Id="ManagedMarker" Source="$(sys.SOURCEFILEDIR)centrally-managed.txt" KeyPath="yes" />
+      </Component>
+      <?endif?>
+    </ComponentGroup>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenu">
+        <Shortcut Id="StartRemoteject" Name="Remoteject" Description="Manager for RDP, SSH, VNC and web connections"
+                  Target="[#RemotejectExe]" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\Remoteject\Installer" Name="StartMenu$(Scope)" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Remoteject">
+      <ComponentGroupRef Id="Program" />
+      <ComponentRef Id="StartMenu" />
+    </Feature>
+  </Package>
+</Wix>

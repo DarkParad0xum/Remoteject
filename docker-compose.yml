@@ -1,0 +1,63 @@
+# Remoteject server. Start:  docker compose up -d --build
+# After that you find the setup code and the fingerprint in:  docker logs remoteject-server
+name: remoteject-server
+services:
+  remoteject-server:
+    build: .
+    image: remoteject-server:latest
+    container_name: remoteject-server
+    restart: unless-stopped
+    # When stopping, the server waits up to 20 seconds for running uploads.
+    stop_grace_period: 30s
+    ports:
+      - "8444:8444"
+    volumes:
+      - remoteject-data:/data
+    # Hardening: no new privileges, only the capabilities needed at startup (take over the data folder, then switch to
+    # its own user), read-only file system except for /data.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Limits so that a flood of connections or uploads does not take the whole host with it. They match
+    # REMOTEJECT_MAX_UPLOAD_MB 128 and REMOTEJECT_PER_IP up to 200; raise them together (see MANUAL-SERVER.txt).
+    mem_limit: 2g
+    pids_limit: 2048
+    # Without a limit, the log of Docker grows until the disk is full.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      # The name the PCs use to reach the server (it is part of the certificate).
+      REMOTEJECT_HOSTNAME: remoteject.example.com
+      # auto = own certificate, "off" = HTTP only behind a reverse proxy (then remove "ports:", see MANUAL-SERVER.txt).
+      REMOTEJECT_TLS: auto
+      # Language of the log and the messages: en or de
+      REMOTEJECT_LANG: en
+      # This many of the latest versions of each database are always kept, plus older ones at growing intervals
+      # (see MANUAL-SERVER.txt, also for the space needed).
+      REMOTEJECT_KEEP: "50"
+      # Simultaneous connections per IP address, raise it when a lot of users share one address.
+      # REMOTEJECT_PER_IP: "100"
+      # Largest database that can be uploaded, in MB. An existing one can always grow to twice its size.
+      # REMOTEJECT_MAX_UPLOAD_MB: "128"
+      # A setup code of your own instead of a generated one (then nobody has to look into the log).
+      # REMOTEJECT_INIT_TOKEN: "put-a-random-code-of-16-or-more-characters-here"
+      # Behind a reverse proxy (REMOTEJECT_TLS: "off"): its address or network.
+      # X-Forwarded-For only counts from there (see MANUAL-SERVER.txt).
+      # REMOTEJECT_TRUSTED_PROXY: "172.16.0.0/12"
+
+volumes:
+  # Fixed name, otherwise Compose puts the project name in front.
+  remoteject-data:
+    name: remoteject-data

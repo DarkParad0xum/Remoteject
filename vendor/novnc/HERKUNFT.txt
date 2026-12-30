@@ -1,0 +1,15 @@
+noVNC 1.7.0, unveränderte Teile der offiziellen Fassung.
+
+Quelle:   https://github.com/novnc/noVNC, Tag v1.7.0
+Commit:   63107bd06d9e1f6136ff21aeda8cd62cbf0d433e
+Archiv:   SHA256 b1003a11b6e6e8d8f7f5e5586daae7f8ca651d8aee0aa155ff9ac841c48f52c6
+
+Übernommen: core/, vendor/pako/, AUTHORS, LICENSE.txt und die Lizenztexte aus docs/ (ohne die
+OFL, die nur für die Schriften gilt). Nicht übernommen: app/ (Oberfläche, Bilder, Schriften,
+Töne), Tests, Werkzeuge.
+
+Lizenz: noVNC MPL-2.0 (docs/LICENSE.MPL-2.0), core/crypto/des.js BSD-artig (Text im Dateikopf),
+vendor/pako MIT (vendor/pako/LICENSE).
+
+Remoteject bettet die Dateien in die exe ein (src/vnc/assets.rs). Änderungen an noVNC gehören
+nicht hierher, die eigene Seite liegt unter assets/vnc/.

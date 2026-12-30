@@ -1,0 +1,241 @@
+Remoteject @VERSION@
+====================
+
+Manages RDP, SSH (PuTTY), VNC, web and other connections in one window, with a folder tree and
+inherited credentials and settings.
+
+To start: double-click Remoteject.exe. It needs no installation and no other files.
+On the very first start, the setup asks where to keep the data: in the user profile or portably
+next to the exe. You can also restore a backup there. After that, create or open a database on
+the start screen.
+
+Where the data is stored:
+- Portable ("Portable installation"): folder data next to Remoteject.exe. This only
+  works if the program folder is writable.
+- Otherwise: %APPDATA%\Remoteject\<program folder>, separately for each user.
+
+Packages:
+- ...-portable.zip: folder Remoteject, unpack it anywhere and start.
+- ...-user.msi: for your own user only, without admin rights, installs to
+  %LOCALAPPDATA%\Programs\Remoteject. Portable works there as well.
+- ...-system.msi: for all users, installs to Program Files\Remoteject, needs admin rights. The
+  data is then stored for each user in %APPDATA%\Remoteject\...
+The data is kept when you uninstall.
+
+Updates: Remoteject looks for a new version on every start (can be switched off under Options >
+Settings > General > LiveUpdate), and at any time via Help > Check for updates. Every new
+version is signed by the publisher and checked before it is installed. A version newer than one
+of the Remoteject servers in the database list is never offered.
+If the database is on a Remoteject server, the new version comes from there after sign-in. An
+administrator can turn this off for everyone (Options > Database settings > Update service).
+- Portable and user.msi: the program file is replaced. The restart only happens when you confirm
+  it, because it disconnects all open connections.
+- system.msi: Remoteject does not look by itself and only shows new versions, they are installed
+  through software distribution. This kind of installation is recognized by the file
+  centrally-managed.txt next to Remoteject.exe.
+
+Accounts and roles: a database can have several accounts, each with its own password.
+Administrators create them under Security > User management and give each one a role:
+Administrator (may do everything), Editor (folders, connections, credentials and settings
+profiles) or Reader (connects, changes nothing except their own account). A new account gets a
+start password that the dialog shows once; at the first sign-in it is replaced by one of the
+user's own (at least 8 characters). Several people working on the same database need the
+Remoteject server (MANUAL-SERVER.txt).
+Security > Secure sign-in: adds a key file or OTP from an authenticator app (QR code). An
+administrator can require both, then you can only continue after signing in once it is set up.
+With "Remember on this PC" the server asks for the OTP code only every 7 days; without it, the
+code is valid until you exit the program. Security > Remember sign-in shows with a check mark
+whether the database is remembered on this PC, and switches this on and off again; when it is
+off, the next start asks for the password again. On the server, the server checks the code
+before it hands out the database; with a database file without a server and with the copy on the
+PC, only the program asks for it, the file itself already opens with the account key made from
+password and key file (SECURITY.txt). If a phone is lost, an administrator resets the OTP of the
+account.
+Options > SSH keys (or the button next to OTP in the toolbar): shows the keys in the SSH folder
+(.ssh in the user profile) and in further folders that you add with "Folders ...". Create new
+ones, change name, comment and password, save as a PuTTY file, open in PuTTYgen and delete
+(recycle bin); plus the tabs "config" and "Known hosts". Also works for readers and without a
+server.
+Readers do not see passwords, but use them when connecting. For SSH with a password they need
+the built-in terminal or PuTTY 0.77 or later. What the reader lock does and where it ends:
+SECURITY.txt.
+Protected folders: administrators protect a folder via its context menu "Folder permissions…"
+(down to the third level) and choose who sees it and who may edit in it. The folder and
+everything below it is then encrypted with a key of its own that only the members receive;
+administrators are always members. Anyone who is not a member does not see the folder anywhere,
+not even in the search, the overview or the jump list. The tree shows a padlock behind it.
+Group credentials and group settings have a scope: the root (readable for everyone) or a
+protected folder in which you may edit. The default is the scope of the selected folder. They
+can only be assigned to folders and connections in this scope, the selection lists offer nothing
+else; names only have to be unique within a scope. A connection's own credentials and settings
+are always in the scope of its folder. The folders and connections that use a group are listed
+below its fields. What a protected folder protects and what it does not: SECURITY.txt.
+Pausing or blocking an account: Security > User management, field Status. A paused account only
+cannot sign in, everything else stays, and one click on Active is enough (test account,
+vacation). A blocked account also loses its access rights in protected folders (someone leaves
+the company). Differences and limits: SECURITY.txt.
+Renewing the database key: Security > Renew database key… (administrators only) creates a new
+key for everything shared and encrypts it again. This is useful when an account should no longer
+belong: after an account is blocked or removed, User management offers it (Renew now or Later).
+Active accounts pick up the new key by themselves, nobody has to sign in again; blocked accounts
+lose access completely, reset their password before activating them again. Protected folders and
+personal areas keep their own keys. Whatever someone has already copied stays readable for them:
+change the passwords it contained on the systems themselves. All PCs need this version of
+Remoteject for this.
+Keyboard: in the tree, arrow keys, Home and End, Enter connects, F2 renames, Del deletes, Ctrl+Z
+brings back what was deleted last. Ctrl+Tab and Ctrl+Shift+Tab switch tabs, Ctrl+W or Ctrl+F4
+closes the tab, Ctrl+F goes to the search box.
+In dialogs, Ctrl+S saves and Esc closes. While you work in a session or web page, the keys
+belong to that session.
+
+Crash: if the program ends unexpectedly, there is a report afterwards under
+%LOCALAPPDATA%\Remoteject\crashes, and the next start points it out. It contains version, time
+and the place in the program, no input and no passwords. Nothing is sent.
+
+Favorites: right-click a connection > "Add to favorites" puts it into the section "Favorites" in
+the tree. The list belongs to the account, others do not see it.
+For a database on the Remoteject server, update the server first.
+
+Order in the tree: Favorites, Personal area, RustDesk, Remote help and the connections can be
+dragged to another position by their heading with the mouse, a line shows where to. Esc cancels.
+The same works via View > (section) > Move up and Move down, where they can also be hidden and
+the order can be reset. Both apply to your own account.
+
+Changelog: Security > Changelog shows administrators who changed what in the shared database and
+when. It names entries and changed fields, but no values or passwords (only the old name after
+renaming). Only changes are recorded, not who connected where.
+
+RDS collection behind a connection broker: the line "loadbalanceinfo" from the .rdp file of
+RDS web access belongs in the RDP settings, tab Advanced, field Load balancing (without the
+"loadbalanceinfo:s:" in front). The target of the connection is the broker. When you import the
+.rdp file including its settings, both are taken over automatically.
+
+RustDesk: the address book of a RustDesk Server Pro can appear as a section of its own
+in the tree (View > RustDesk > Show, off by default), a double click starts the session
+in the installed RustDesk client. Set it up under Options > Settings > Programs >
+RustDesk: address of the server (often http://<server>:21114, better https) and the key
+of a token from its web interface. It only needs the permission "Address book
+permission: Read-only", for the device list also "devices: Read-only". Everyone enters
+their own. Which address books appear in the tree is up to each user: right-click
+"RustDesk" > Choose address books. If the RustDesk server checks access rights, the
+RustDesk client must be signed in on the PC. A device from the device list gets into an
+address book by dragging or by right click, for that the token needs "Address book
+permission: Read and write". Everything else in the address book is changed in RustDesk.
+
+Remote help: the computers from OUs in Active Directory can appear as a section of their own in
+the tree (View > Remote help > Show, off by default), with the OUs as folders. A double click
+offers Windows Remote Assistance (msra /offerRA), somebody must be signed in at the other computer
+and agree. An administrator enters the OUs for everyone: Options > Database settings > Remote help,
+as a DN such as OU=Computer,DC=firma,DC=local, several separated by commas or one per line. In
+expanded folders the signed-in user is shown in front of the PC name (user@PC) and the monitor is
+green, computers that cannot be reached are pale. By default this is queried again every minute, an
+administrator sets the interval next to the OUs. The user is only visible to those whose Windows
+account may query the sessions on the computer. For the offer to work, the computers need the
+group policy "Offer Remote Assistance" including the helpers, and the firewall rules for it.
+From a PC outside the domain, for example at home via VPN: enter your own AD account under
+Options > Settings > Programs > Remote help, and if needed also the domain controller (name
+or IP) in case it cannot be found via DNS. It is stored encrypted in your own account. If AD
+rejects it, Remoteject does not ask again, so that it does not get locked.
+Of all this, only the OUs are stored.
+
+Personal area: every account, even a reader, creates an area of its own under Security > Create
+personal area. It appears in the tree as "Personal" and is only visible to its own account, not
+even administrators can open it (only for a blocked account can they take it over with the
+emergency key, see below). Every role can create folders, connections, credentials and settings
+in it; nothing in it inherits from the team. Moving between team and area is not possible,
+copying is. Administrators can import (RDM, RDP files, Active Directory) to any place, everyone
+else into their own area. When the area is created, the program shows a recovery code once: keep
+it safe. A new key file brings a new code, the old one then only opens older copies of the file.
+After an administrator has reset the password, the area is locked and can only be opened again
+via Security > Restore personal area with this code or with the key file of the account; without
+either it is lost.
+If an account is removed, its area must first be taken over or, after confirmation, discarded.
+Emergency key: Security > Emergency key… (administrators only) > "Set up…" writes an emergency
+key file (Remoteject-emergency-key.rdpmkey) to a place of your choice. This file belongs in
+the company safe, preferably two copies in separate places. Then delete it from the PC and never
+put it into the data folder. From then on, every program also stores its personal area for this
+key, automatically at the next sign-in. The dialog shows the fingerprint and who signed it.
+"Change…" needs the previous emergency key file; keep the old file as long as blocked accounts
+still have their area under it (the dialog names them), and for a while until everyone has
+signed in again. If the account that signed it has been removed or is no longer an
+administrator, nobody stores anything until an administrator runs "Confirm again…" with the
+current emergency key file. To take over an area: block the account in User management, then
+"Take over personal area…", confirm the question with "Take over…" and choose the emergency key
+file. The area becomes a protected folder "Taken over: Name (date)" for all administrators who
+are not blocked, with a new key; nothing in it inherits from the team. After that the account
+can be removed without discarding anything. Without the emergency key file no area can be taken
+over and the key can no longer be changed. What it can do and what it cannot: SECURITY.txt.
+Superadmin: the company's emergency account, in case no administrator can get in any more.
+Security > Activate superadmin… (administrators only, and only once the emergency key is set
+up): choose the current emergency key file, enter a password twice and choose where to save a
+new key file (an existing file is never overwritten). This creates the account "superadmin", you
+sign in with this user name, the password and the key file. Password and key file belong in the
+safe, separate from the emergency key file; delete the key file from the PC afterwards. Other
+accounts cannot change the superadmin. If password or key file are lost, Security > Set up
+superadmin again… creates new ones with the emergency key file; this requires an administrator
+to be signed in. Older versions of Remoteject do not know the superadmin and treat it as a
+reader; they have to be updated first.
+
+RDP display modes: "Tab" and "Full screen" run inside the program, "Window" in a window of its
+own with a taskbar entry, all of them through the RDP control of Windows. A session in a tab can
+be moved into a window by right-clicking the tab and choosing "Undock to own window", and back
+with "Return to tab". RemoteApp, multiple monitors, USB devices and cameras still use mstsc.exe,
+and so does the mode "Window (mstsc)" for the old behavior.
+
+SSH: connections run in the built-in terminal in the tab, PuTTY is not needed for this. It uses
+ssh.exe from Windows, version 8.7 or later (OpenSSH client, an optional feature of Windows). The
+settings of the connection have "Terminal: Built-in / PuTTY" at the top; whatever only PuTTY can
+do (other protocol, PuTTY profile, own command line, forwardings, PuTTY logging) still runs with
+PuTTY. If ssh.exe is not sufficient, PuTTY starts with a note in the log book, without PuTTY the
+existing ssh.exe in a console window; if that is missing too, the tab shows the reason. Copy and
+paste work as in Windows Terminal: select with the mouse, Ctrl+C copies a selection (without one
+it goes to the server), Ctrl+V pastes, a right click copies or pastes. Unknown servers are
+confirmed once and remembered in the known_hosts of the Windows user; that is why it asks once
+more about servers PuTTY already knows. It converts PuTTY keys (.ppk) by itself when connecting.
+With "Write transcript", every session is saved as a text file under
+<data folder>\terminal\<connection>\.
+
+File transfer: SFTP, FTP and WebDAV are connection types of their own, no other program is
+needed. The encryption for FTP (AUTH TLS, FTPS) and WebDAV (HTTPS) is in the settings. It also
+works for every SSH connection without an entry of its own: right click > "Open files". This PC
+is on the left, the server on the right. A double click opens text files in the
+built-in editor and transfers other files to the other side. You can drag between the two sides, from Explorer onto the tab (into the open folder of
+the server) and out to Explorer (from the server up to 50 MB, anything larger via the folder on
+the left). Keys: Enter opens or transfers, Backspace goes up one folder, F2 renames, F5 reloads,
+F7 creates a folder, Del deletes (here into the recycle bin, on the server permanently). Ctrl+P
+or the button next to the path bar opens a terminal in the open folder of the server for SFTP.
+Right click > "Change rights" sets rights, user and group, also recursively and only for files
+or only for folders; on most servers only root may change the owner. SFTP signs in with the
+credentials, without a password with the SSH agent and the keys in .ssh. New servers are
+confirmed once: SSH keys are then stored in the known_hosts of the Windows user, certificates in
+databases.json. The ssh configuration (aliases, jump hosts) does not apply here. FTP without TLS
+and WebDAV without HTTPS send password and files across the network in the clear.
+
+VNC: new connections use the built-in viewer (noVNC) in the tab, no other program is needed.
+TightVNC and UltraVNC can still be selected under "VNC application", existing connections keep
+their viewer. Without a setting of its own, a connection uses TightVNC if its path is set under
+Options > Settings > Programs, otherwise the built-in viewer. The context menu of the tab
+contains Ctrl+Alt+Del, "View only" and "Reconnect". VNC is not encrypted: picture and input
+cross the network in the clear, including passwords typed in the session. If the server even
+accepts the sign-in only in plain text, Remoteject asks first.
+Clipboard with Krfb (KDE): if text copied there contains umlauts or other special characters, a
+few characters are missing at the end. Krfb already sends it cut short, this cannot be fixed
+here.
+For encryption, use the check box "Connect through an SSH tunnel" (built-in viewer only). For
+this, an SSH server that allows forwarding must run on the server; the VNC server can then be
+restricted to 127.0.0.1. Without an SSH host, the tunnel goes to the server of the connection
+itself. Sign-in works with a key file (OpenSSH format, no .ppk), agent or password. The
+known_hosts and ssh configuration of the Windows user apply. It needs ssh.exe version 8.7 or
+later (OpenSSH client, an optional feature of Windows).
+
+Only the exe is supplied, plus this file, SECURITY.txt, CHANGELOG.md and the licenses
+(LICENSES.txt). The program takes PuTTY (only needed for connections that require it) from the
+settings, from next to Remoteject.exe or from the PATH, without PuTTY these connections use
+ssh.exe in a console window. Enter the path to TightVNC or UltraVNC under Options > Settings >
+Programs. Web connections and the built-in VNC viewer need the WebView2 runtime (included in
+Windows 10/11). The connection check on start shows what is missing.
+
+Everything is drawn on the CPU, without a graphics card, OpenGL or DirectX. The program therefore
+also runs in RDP sessions, in VMs without a GPU and on servers without graphics drivers.
+
+What is new in each version: CHANGELOG.md

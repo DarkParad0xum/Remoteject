@@ -1,0 +1,217 @@
+; Texte des Kerns
+; %d Object(s) found.
+ACEB3C4F=%d object(en) gevonden.
+; %s could not be read: %s
+182194F0=%s kan niet worden gelezen: %s
+; %s is already the new version
+85585A45=%s is al de nieuwe versie
+; %s is still stored as %s
+D7AA0DEC=%s is nog opgeslagen als %s
+; %s negotiation successful...
+D0F15464=%s-onderhandeling geslaagd...
+; %s occurs twice
+A018BE6B=%s komt twee keer voor
+; %s was not replaced: %s
+CFCDC3E4=%s is niet vervangen: %s
+; %s was not written: %s
+3257DAD2=%s is niet geschreven: %s
+; %s. Not everything could be restored: %s
+CF072557=%s. Niet alles kon worden hersteld: %s
+; (auto detect)
+3B9FEFCB=(automatisch herkennen)
+; Aborted
+E1D57D46=Afgebroken
+; Ask
+506BAC00=Vragen
+; Authentication failed
+5AE01ACB=Aanmelding mislukt
+; Authentication failed. Check username and password
+9BCE9A63=Aanmelding mislukt. Controleer gebruikersnaam en wachtwoord
+; Bad gateway
+AAEDCE73=Ongeldig antwoord van gateway
+; Cancelled
+7B047964=Geannuleerd
+; Certificate
+A700559D=Certificaat
+; Command channel is now unencrypted (CCC)
+FD2791D5=Besturingskanaal is nu onversleuteld (CCC)
+; Conflict, the parent folder may be missing
+1DACF91A=Conflict, mogelijk ontbreekt de bovenliggende map
+; Connected
+98469A16=Verbonden
+; Connected to
+5DE806A6=Verbonden met
+; Connecting to
+C9D58837=Verbinden met
+; Connecting to %s (ip = %s) Port: %s
+21472F10=Verbinden met %s (ip = %s) Poort: %s
+; Connection closed
+8B895216=Verbinding gesloten
+; Current SFTP session does not support the command you requested. A Separate shell session may be opened to process the command.
+8343CCD7=De huidige SFTP-sessie ondersteunt de gevraagde opdracht niet. Er kan een aparte shellsessie worden geopend om de opdracht uit te voeren.
+; Data connection from a foreign address refused
+B697D75D=Dataverbinding vanaf een vreemd adres geweigerd
+; Delaying for %d seconds before reconnect attempt #%d
+2D7434B2=%d seconden wachten voor verbindingspoging %d
+; Delete
+3DBE79B1=Verwijderen
+; Downloading %s
+6F5E57DE=%s downloaden
+; Entries received so far:
+BCE50326=Tot nu toe ontvangen items:
+; Entries with %s are not deleted
+D53F5355=Items met %s worden niet verwijderd
+; FXP is only possible between two FTP servers
+E1A9E4AA=FXP is alleen mogelijk tussen twee FTP-servers
+; File already exists
+14084C80=Bestand bestaat al
+; File too large for the server
+258F4708=Bestand te groot voor de server
+; Forbidden
+A1B9764E=Toegang geweigerd
+; Internal server error
+9083F5EA=Interne serverfout
+; Invalid address
+9A1D1F26=Ongeldig adres
+; Key accepted, the server also wants the password.
+F7D877BC=Sleutel geaccepteerd, de server wil ook het wachtwoord.
+; Key file could not be read
+EA6BC441=Sleutelbestand kon niet worden gelezen
+; Key was not created: %s
+16C06422=Sleutel is niet gemaakt: %s
+; Key was not written: %s
+90300791=Sleutel is niet geschreven: %s
+; Keyboard Authentication, Password Sent.
+AF09FA09=Toetsenbordverificatie, wachtwoord verzonden.
+; Line break in command, not sent
+FC43FD72=Regeleinde in opdracht, niet verzonden
+; List Complete: %s bytes
+EE6CBE76=Lijst voltooid: %s bytes
+; Listing from cache
+C4B5989D=Overzicht uit cache
+; Method not allowed by the server
+722EEB10=Methode niet toegestaan door de server
+; Move
+4F0C9846=Verplaatsen
+; My Computer
+C03AD36C=Deze pc
+; Not Found
+B1748C4D=Niet gevonden
+; Not a folder
+926456E9=Geen map
+; Not connected
+EFC1065A=Niet verbonden
+; Not enough free disk space
+297F60D4=Onvoldoende vrije schijfruimte
+; Not enough space on the server
+38370E47=Onvoldoende ruimte op de server
+; Not supported for WebDAV
+DA7C74E0=Niet ondersteund bij WebDAV
+; Opening data connection IP: %s PORT: %s
+FE38BE5A=Dataverbinding openen IP: %s POORT: %s
+; Overwrite
+A93002A5=Overschrijven
+; Owner and group can only be changed with SFTP
+534307F0=Eigenaar en groep kunnen alleen bij SFTP worden gewijzigd
+; PEM could not be read: %s
+87FB538F=PEM kan niet worden gelezen: %s
+; Passphrase required
+CA9A53FE=Wachtwoordzin vereist
+; Permissions were not copied: %s
+CCA2D879=Rechten zijn niet gekopieerd: %s
+; Precondition failed, the target may already exist
+E6788924=Voorwaarde niet vervuld, het doel bestaat mogelijk al
+; Proxy authentication required
+4CE1D9B1=Aanmelding bij de proxy vereist
+; Public key accepted (Pageant).
+5F77301E=Openbare sleutel geaccepteerd (Pageant).
+; Public key accepted.
+0866626B=Openbare sleutel geaccepteerd.
+; Removed empty folder
+6E1034A9=Lege map verwijderd
+; Rename
+DE315178=Hernoemen
+; Resource is locked
+5276D036=Resource is vergrendeld
+; Resume
+676DD596=Hervatten
+; SFTP Connection Ready
+17050DD6=SFTP-verbinding gereed
+; SOCKS4 proxy is not supported for WebDAV
+968F5D18=SOCKS4-proxy wordt niet ondersteund voor WebDAV
+; Server rejected the key
+FBAC4C3A=Server heeft de sleutel geweigerd
+; Service unavailable
+D49A8588=Service niet beschikbaar
+; Skip
+5844FA43=Overslaan
+; Skipped: %s
+A18B622A=Overgeslagen: %s
+; The PROPFIND answer has no multistatus element.
+3F36EC64=Het PROPFIND-antwoord bevat geen multistatus-element.
+; The PROPFIND answer is not valid XML.
+699A9BD6=Het PROPFIND-antwoord is geen geldige XML.
+; The server did not take over the file time
+21F4B106=De server heeft de bestandstijd niet overgenomen
+; The server redirects to another address, use this one
+3BB96DF4=De server verwijst door naar een ander adres, gebruik dat adres
+; The start folder was not found on the server
+DD6F4CAC=De startmap is niet gevonden op de server
+; This host key is marked as revoked in known_hosts.
+F5462FA2=Deze hostsleutel is in known_hosts als ingetrokken gemarkeerd.
+; Timeout
+4EFC4C0E=Time-out
+; Too large to drag out, please use the queue
+5DD1A536=Te groot om naar buiten te slepen, gebruik de wachtrij
+; Too many requests
+F2093C50=Te veel aanvragen
+; Transfer aborted
+F392CED0=Overdracht afgebroken
+; Transferred: %s %s in %s (%s)
+ACDC1180=Overgedragen: %s %s in %s (%s)
+; Translate
+C8E1E1D4=Vertalen
+; Unexpected Content-Range, resuming is not possible
+84A8E951=Onverwachte Content-Range, hervatten is niet mogelijk
+; Unexpected answer
+1C7CC678=Onverwacht antwoord
+; Uploading %s
+BC2C355D=%s uploaden
+; WebDAV cannot resume uploads, the file is sent again
+380B2C34=WebDAV kan uploads niet hervatten, het bestand wordt opnieuw verzonden
+; WebDAV error
+7DB89974=WebDAV-fout
+; Without HTTPS the password is sent readable
+6FE91607=Zonder HTTPS wordt het wachtwoord leesbaar verzonden
+; Wrong passphrase
+D24CFC0D=Onjuiste wachtwoordzin
+; creating the folder
+5C2BA7CE=bij maken van de map
+; deleting
+4D1A50C0=bij verwijderen
+; downloading
+30C9F0F4=bij downloaden
+; encrypted PEM is not supported
+F59646D4=versleutelde PEM wordt niet ondersteund
+; hashed
+9C2CDD20=gehasht
+; known_hosts has changed, please read it again
+4F79B79F=known_hosts is gewijzigd, lees het bestand opnieuw
+; moving
+3F30E086=bij verplaatsen
+; not a readable key: %s
+45784509=geen leesbare sleutel: %s
+; retrieving properties
+C9F5B554=bij ophalen van eigenschappen
+; server does not support secure site to site transfers
+27C8AB33=server ondersteunt geen beveiligde overdracht van site naar site
+; setting properties
+2C4888D2=bij instellen van eigenschappen
+; unknown
+AD26A7C7=onbekend
+; uploading
+3A61E46E=bij uploaden
+; Public key accepted (SSH agent).
+FF674138=Openbare sleutel geaccepteerd (SSH-agent).
+; Public key accepted (default key).
+E9BD2E33=Openbare sleutel geaccepteerd (standaardsleutel).

@@ -1,0 +1,26 @@
+transfer-core: Protokollmodule aus Fileject (https://github.com/DarkParad0xum/Fileject, MIT), dort unter src/.
+
+Unverändert: algos, charset, compare, exists, files, net, skip, sshkeys/config, sshkeys/files,
+sshkeys/known_hosts, sshkeys/openssh.
+
+Abweichungen:
+- sites.rs: nur noch das Ziel einer Verbindung, statt der ganzen Seitenverwaltung.
+- i18n.rs und Language/*.dlf: nur die Texte, die hier vorkommen; Sprache über set_language, Zahlen- und
+  Datumsformat nach ihr statt nach der Windows-Region.
+- proxy.rs: ohne das Speichern der Proxyliste.
+- remote.rs: remote_move_target stand in app.rs; ConnectSpec::sftp_default_keys; Abort::stop bricht auch
+  Aufträge ab, die erst danach beginnen; nach einem Abriss kommt Disconnected vor JobDone.
+- sftp.rs: Anmeldung auch über den SSH-Agent von Windows und die Standardschlüssel aus dem Profil.
+- ftp.rs: Die Datenverbindung bleibt offen, bis der Server die Übertragung bestätigt hat. Vorher
+  kam bei TLS 1.3 das Ende großer Uploads nicht an (vsftpd: 426). Danach
+  holt sie die Sitzungstickets ab, sonst scheitert der dritte Upload (522).
+- dav.rs: Ordner umbenennen und verschieben geht auch bei Apache (Umleitung auf den Schrägstrich am Ende).
+- sftp.rs: Ein Abriss der Verbindung gilt als solcher (RemoteError::Closed), statt als Fehler des Servers.
+- remote.rs: Rechte und Besitzer rekursiv lassen Links aus, auch markierte, und Verschieben nach "/" ließ
+  die Datei liegen. Die Fehlermeldung nennt den Eintrag (nur hier).
+- remote.rs, sftp.rs: Cmd::Accounts liest Benutzer und Gruppen des Servers.
+- sftp.rs, dav.rs: Testserver auch mit dem Feature "testsrv" (für die Tests von Remoteject).
+- russh 0.66.2 statt 0.65.1: 0.65 verlangt genau eine Vorabversion von rsa, die sich mit der
+  Schlüsselverwaltung (rsa 0.10.0) nicht verträgt.
+
+Fehler im Kern in beiden Programmen beheben.

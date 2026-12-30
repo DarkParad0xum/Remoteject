@@ -1,0 +1,35 @@
+tiny_http 0.12.0 (MIT oder Apache-2.0, https://github.com/tiny-http/tiny-http), für den Remoteject-Server geändert:
+- src/util/equal_reader.rs: Drop liest den ungelesenen Rest eines Bodys in einem festen Puffer
+  von höchstens 8 KiB und nie über die angekündigte Länge hinaus. Vorher wurde ein Puffer in der
+  vom Client angekündigten Länge angelegt; eine Anfrage mit riesigem Content-Length hat so den
+  ganzen Server per Allokationsabbruch beendet.
+- src/client.rs: Anfragen mit Transfer-Encoding beantwortet der Server mit 411 und schließt, sie
+  brauchen Content-Length. Ein doppeltes oder unlesbares Content-Length gibt 400. Vorher ließ sich
+  der Rest eines chunked Bodys als neue Anfrage unterschieben (Request Smuggling hinter Proxys mit
+  geteilten Verbindungen), und die Längenzeile eines Stücks wuchs ohne Grenze.
+- src/client.rs: Der Kopf einer Anfrage ist höchstens 16 KB groß und hat höchstens 100 Kopfzeilen,
+  sonst 431. Vorher füllte eine Kopfzeile ohne Zeilenende den Speicher.
+- src/client.rs: Eine Anfrage neuer als HTTP/1.1 bekommt 505, bevor sie gebaut ist, danach endet die
+  Verbindung. Vorher wartete der Schreiber der Antwort auf den der noch lebenden Anfrage: jede solche
+  Verbindung kostete für immer einen Thread.
+- src/util/timed_reader.rs (neu), src/client.rs, src/request.rs, src/util/sequential.rs: Fristen beim
+  Lesen. Vom ersten Byte bis zum Ende von Kopf und Body 30 Sekunden (Server::limit_request_time),
+  zwischen zwei Anfragen und beim Schreiben 120 Sekunden Ruhe. Request::read_within und
+  Request::read_stall setzen für große Bodys eine andere Frist. Eine abgelaufene Frist bleibt
+  abgelaufen, der Rest eines Bodys gilt also nie als nächste Anfrage.
+- src/lib.rs: Server::limit_connections begrenzt die offenen Verbindungen, auch solange noch keine
+  Anfrage da ist. Ein Fehler beim Annehmen (etwa keine Dateideskriptoren mehr) beendet den Server erst,
+  wenn er eine Minute lang anhält.
+- src/util/refined_tcp_stream.rs, src/connection.rs: Ein Socket, der sich nicht duplizieren lässt,
+  kostet nur diese Verbindung. Vorher panikte dabei der Annahme-Thread.
+- src/util/task_pool.rs: Threads starten über thread::Builder, ein Fehlschlag kostet nur die eine
+  Verbindung. Vorher panikte thread::spawn bei erreichter Prozess- oder Speichergrenze mit gehaltenem
+  Lock der Warteschlange; das vergiftete Lock riss alle Pool-Threads mit, der Server nahm danach
+  nichts mehr an, lief aber weiter (kein Neustart durch Docker). Locks tolerieren Vergiftung.
+- src/lib.rs: Auch ohne HTTPS liest eine Verbindung die nächste Anfrage erst, wenn die vorige
+  beantwortet ist (im Original nur bei HTTPS). Pipelined Anfragen ohne Lesen parkten sonst je einen
+  Antwort-Thread ohne Grenze; scheiterte dabei ein Thread-Start, wartete die verworfene Anfrage beim
+  Drop auf alle Antworten davor und hielt so den Server dauerhaft an.
+- Cargo.toml: Dev-Abhängigkeiten entfernt (Tests, Beispiele und Benchmarks sind nicht mitkopiert).
+- Cargo.toml: [lints] schaltet die Warnungen ab, die das Original schon hat (ungenutzte Importe,
+  ungenutzter Trait). Als Registry-Crate hat cargo sie verschluckt, als Pfad zeigt es sie.

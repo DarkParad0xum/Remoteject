@@ -1,0 +1,12 @@
+* text=auto
+*.ico binary
+*.png binary
+*.ttf binary
+# Docker-Dateien laufen unter Linux: immer LF, auch beim Auschecken unter Windows
+Dockerfile eol=lf
+docker-compose.yml eol=lf
+*.sh eol=lf
+# noVNC bleibt Byte für Byte wie in der Quelle (vendor/novnc/HERKUNFT.txt)
+vendor/novnc/** -text
+src/sshkeys/testdata/* -text
+vendor/transfer-core/src/sshkeys/testdata/* -text

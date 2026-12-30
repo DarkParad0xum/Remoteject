@@ -1,0 +1,217 @@
+; Texte des Kerns
+; %d Object(s) found.
+ACEB3C4F=%d oggetti trovati.
+; %s could not be read: %s
+182194F0=Impossibile leggere %s: %s
+; %s is already the new version
+85585A45=%s è già la nuova versione
+; %s is still stored as %s
+D7AA0DEC=%s è ancora salvato come %s
+; %s negotiation successful...
+D0F15464=Negoziazione %s riuscita...
+; %s occurs twice
+A018BE6B=%s compare due volte
+; %s was not replaced: %s
+CFCDC3E4=%s non sostituito: %s
+; %s was not written: %s
+3257DAD2=%s non scritto: %s
+; %s. Not everything could be restored: %s
+CF072557=%s. Ripristino incompleto: %s
+; (auto detect)
+3B9FEFCB=(rileva automaticamente)
+; Aborted
+E1D57D46=Interrotto
+; Ask
+506BAC00=Chiedi
+; Authentication failed
+5AE01ACB=Autenticazione non riuscita
+; Authentication failed. Check username and password
+9BCE9A63=Autenticazione non riuscita. Controllare nome utente e password
+; Bad gateway
+AAEDCE73=Risposta del gateway non valida
+; Cancelled
+7B047964=Annullato
+; Certificate
+A700559D=Certificato
+; Command channel is now unencrypted (CCC)
+FD2791D5=Il canale di controllo ora non è crittografato (CCC)
+; Conflict, the parent folder may be missing
+1DACF91A=Conflitto, la cartella superiore potrebbe mancare
+; Connected
+98469A16=Connesso
+; Connected to
+5DE806A6=Connesso a
+; Connecting to
+C9D58837=Connessione a
+; Connecting to %s (ip = %s) Port: %s
+21472F10=Connessione a %s (IP = %s) porta: %s
+; Connection closed
+8B895216=Connessione chiusa
+; Current SFTP session does not support the command you requested. A Separate shell session may be opened to process the command.
+8343CCD7=La sessione SFTP corrente non supporta il comando richiesto. Per eseguirlo si può aprire una sessione shell separata.
+; Data connection from a foreign address refused
+B697D75D=Connessione dati da un indirizzo estraneo rifiutata
+; Delaying for %d seconds before reconnect attempt #%d
+2D7434B2=Attesa di %d secondi prima del tentativo di riconnessione n. %d
+; Delete
+3DBE79B1=Elimina
+; Downloading %s
+6F5E57DE=Download di %s
+; Entries received so far:
+BCE50326=Voci ricevute finora:
+; Entries with %s are not deleted
+D53F5355=Le voci con %s non vengono eliminate
+; FXP is only possible between two FTP servers
+E1A9E4AA=FXP è possibile solo tra due server FTP
+; File already exists
+14084C80=Il file esiste già
+; File too large for the server
+258F4708=File troppo grande per il server
+; Forbidden
+A1B9764E=Accesso negato
+; Internal server error
+9083F5EA=Errore interno del server
+; Invalid address
+9A1D1F26=Indirizzo non valido
+; Key accepted, the server also wants the password.
+F7D877BC=Chiave accettata, il server richiede anche la password.
+; Key file could not be read
+EA6BC441=Impossibile leggere il file di chiave
+; Key was not created: %s
+16C06422=Chiave non creata: %s
+; Key was not written: %s
+90300791=Chiave non scritta: %s
+; Keyboard Authentication, Password Sent.
+AF09FA09=Autenticazione da tastiera, password inviata.
+; Line break in command, not sent
+FC43FD72=Interruzione di riga nel comando, non inviato
+; List Complete: %s bytes
+EE6CBE76=Elenco completato: %s byte
+; Listing from cache
+C4B5989D=Elenco dalla cache
+; Method not allowed by the server
+722EEB10=Metodo non consentito dal server
+; Move
+4F0C9846=Sposta
+; My Computer
+C03AD36C=Questo PC
+; Not Found
+B1748C4D=Non trovato
+; Not a folder
+926456E9=Non è una cartella
+; Not connected
+EFC1065A=Non connesso
+; Not enough free disk space
+297F60D4=Spazio libero su disco insufficiente
+; Not enough space on the server
+38370E47=Spazio insufficiente sul server
+; Not supported for WebDAV
+DA7C74E0=Non supportato per WebDAV
+; Opening data connection IP: %s PORT: %s
+FE38BE5A=Apertura connessione dati IP: %s PORTA: %s
+; Overwrite
+A93002A5=Sovrascrivi
+; Owner and group can only be changed with SFTP
+534307F0=Proprietario e gruppo possono essere modificati solo con SFTP
+; PEM could not be read: %s
+87FB538F=Impossibile leggere il PEM: %s
+; Passphrase required
+CA9A53FE=Passphrase richiesta
+; Permissions were not copied: %s
+CCA2D879=Autorizzazioni non copiate: %s
+; Precondition failed, the target may already exist
+E6788924=Precondizione non soddisfatta, la destinazione potrebbe esistere già
+; Proxy authentication required
+4CE1D9B1=Autenticazione proxy richiesta
+; Public key accepted (Pageant).
+5F77301E=Chiave pubblica accettata (Pageant).
+; Public key accepted.
+0866626B=Chiave pubblica accettata.
+; Removed empty folder
+6E1034A9=Cartella vuota rimossa
+; Rename
+DE315178=Rinomina
+; Resource is locked
+5276D036=La risorsa è bloccata
+; Resume
+676DD596=Riprendi
+; SFTP Connection Ready
+17050DD6=Connessione SFTP pronta
+; SOCKS4 proxy is not supported for WebDAV
+968F5D18=Il proxy SOCKS4 non è supportato per WebDAV
+; Server rejected the key
+FBAC4C3A=Il server ha rifiutato la chiave
+; Service unavailable
+D49A8588=Servizio non disponibile
+; Skip
+5844FA43=Ignora
+; Skipped: %s
+A18B622A=Ignorato: %s
+; The PROPFIND answer has no multistatus element.
+3F36EC64=La risposta PROPFIND non contiene l'elemento multistatus.
+; The PROPFIND answer is not valid XML.
+699A9BD6=La risposta PROPFIND non è un XML valido.
+; The server did not take over the file time
+21F4B106=Il server non ha acquisito data e ora del file
+; The server redirects to another address, use this one
+3BB96DF4=Il server reindirizza a un altro indirizzo, usare questo
+; The start folder was not found on the server
+DD6F4CAC=La cartella iniziale non è stata trovata sul server
+; This host key is marked as revoked in known_hosts.
+F5462FA2=Questa chiave host è contrassegnata come revocata in known_hosts.
+; Timeout
+4EFC4C0E=Timeout
+; Too large to drag out, please use the queue
+5DD1A536=Troppo grande da trascinare fuori, usare la coda
+; Too many requests
+F2093C50=Troppe richieste
+; Transfer aborted
+F392CED0=Trasferimento interrotto
+; Transferred: %s %s in %s (%s)
+ACDC1180=Trasferiti: %s %s in %s (%s)
+; Translate
+C8E1E1D4=Traduci
+; Unexpected Content-Range, resuming is not possible
+84A8E951=Content-Range imprevisto, impossibile riprendere
+; Unexpected answer
+1C7CC678=Risposta imprevista
+; Uploading %s
+BC2C355D=Upload di %s
+; WebDAV cannot resume uploads, the file is sent again
+380B2C34=WebDAV non può riprendere gli upload, il file viene inviato di nuovo
+; WebDAV error
+7DB89974=Errore WebDAV
+; Without HTTPS the password is sent readable
+6FE91607=Senza HTTPS la password viene inviata in chiaro
+; Wrong passphrase
+D24CFC0D=Passphrase errata
+; creating the folder
+5C2BA7CE=creazione della cartella
+; deleting
+4D1A50C0=eliminazione
+; downloading
+30C9F0F4=download
+; encrypted PEM is not supported
+F59646D4=PEM crittografato non supportato
+; hashed
+9C2CDD20=con hash
+; known_hosts has changed, please read it again
+4F79B79F=known_hosts è cambiato, rileggerlo
+; moving
+3F30E086=spostamento
+; not a readable key: %s
+45784509=chiave non leggibile: %s
+; retrieving properties
+C9F5B554=recupero delle proprietà
+; server does not support secure site to site transfers
+27C8AB33=il server non supporta i trasferimenti sicuri da sito a sito
+; setting properties
+2C4888D2=impostazione delle proprietà
+; unknown
+AD26A7C7=sconosciuto
+; uploading
+3A61E46E=upload
+; Public key accepted (SSH agent).
+FF674138=Chiave pubblica accettata (agente SSH).
+; Public key accepted (default key).
+E9BD2E33=Chiave pubblica accettata (chiave predefinita).

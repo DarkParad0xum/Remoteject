@@ -1,0 +1,9 @@
+target
+release
+shots
+.claude
+.git
+docs
+installer
+assets
+*.md

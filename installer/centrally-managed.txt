@@ -1,0 +1,6 @@
+This Remoteject was installed for all users (system.msi).
+The data of each user is in %APPDATA%\Remoteject\<program folder>.
+
+New versions are installed by whoever looks after this computer. Help > Check for updates only shows them.
+
+Do not delete this file, it is how Remoteject recognizes an installation for all users.

@@ -1,0 +1,2 @@
+Hier legt make-release.ps1 im Docker-Paket die Programmdateien ab, die der Server als Update ausliefert:
+update.json, Remoteject.exe und Remoteject-system.msi. Im Repo bleibt der Ordner leer.
