@@ -2,8 +2,8 @@
 <!--
   Remoteject server as an MSI, built by make-release.ps1 with WiX 5 and its firewall extension.
   Variables: Version, Scope (perUser | perMachine), Src (folder with remoteject-server.exe and the texts), Icon
-    perUser:    %LOCALAPPDATA%\Programs\Remoteject-Server, started from the start menu in a console window,
-                data in the subfolder data
+    perUser:    %LOCALAPPDATA%\Programs\Remoteject-Server, started with the manager or from the start menu in a
+                console window, settings next to the program, data in the subfolder data
     perMachine: Program Files\Remoteject-Server as the Windows service "RemotejectServer" (LocalService),
                 settings and data in %ProgramData%\Remoteject-Server, firewall rule for the program
   Never change the UpgradeCodes.
@@ -21,7 +21,8 @@
   <Package Name="$(Title)" Manufacturer="DarkParad0xum" Version="$(Version)" UpgradeCode="$(UpgradeCode)"
            Scope="$(Scope)" Language="1033" Codepage="1252" Compressed="yes">
     <SummaryInformation Description="Remoteject-Server" Manufacturer="DarkParad0xum" />
-    <MajorUpgrade AllowSameVersionUpgrades="yes"
+    <!-- Remove inside the transaction: if the update fails, Windows brings the previous version back -->
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
                   DowngradeErrorMessage="A newer version of the Remoteject server is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
@@ -57,6 +58,27 @@
     </InstallExecuteSequence>
     <?endif?>
 
+    <!-- Close icon and window of the manager, in the user version the server as well: otherwise the files are locked and Windows
+         asks for a restart. After an update the manager starts again what was running. -->
+    <CustomAction Id="ManagerQuit" Directory="INSTALLFOLDER" Execute="immediate" Return="ignore"
+                  ExeCommand="&quot;[INSTALLFOLDER]Remoteject-Server-Manager.exe&quot; --quit" />
+    <CustomAction Id="ManagerRemove" Directory="INSTALLFOLDER" Execute="immediate" Return="ignore"
+                  ExeCommand="&quot;[INSTALLFOLDER]Remoteject-Server-Manager.exe&quot; --quit --remove" />
+    <CustomAction Id="ManagerResume" Directory="INSTALLFOLDER" Execute="immediate" Return="asyncNoWait"
+                  ExeCommand="&quot;[INSTALLFOLDER]Remoteject-Server-Manager.exe&quot; --resume" />
+    <!-- Also after a cancelled or failed installation -->
+    <CustomAction Id="ManagerBackCancel" Directory="INSTALLFOLDER" Execute="immediate" Return="asyncNoWait"
+                  ExeCommand="&quot;[INSTALLFOLDER]Remoteject-Server-Manager.exe&quot; --resume" />
+    <CustomAction Id="ManagerBackError" Directory="INSTALLFOLDER" Execute="immediate" Return="asyncNoWait"
+                  ExeCommand="&quot;[INSTALLFOLDER]Remoteject-Server-Manager.exe&quot; --resume" />
+    <InstallExecuteSequence>
+      <Custom Action="ManagerBackCancel" OnExit="cancel" Condition="NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="ManagerBackError" OnExit="error" Condition="NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="ManagerQuit" Before="InstallValidate" Condition="(Installed OR WIX_UPGRADE_DETECTED) AND (NOT REMOVE~=&quot;ALL&quot; OR UPGRADINGPRODUCTCODE)" />
+      <Custom Action="ManagerRemove" Before="InstallValidate" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="ManagerResume" After="InstallFinalize" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+    </InstallExecuteSequence>
+
     <ComponentGroup Id="Program" Directory="INSTALLFOLDER">
       <Component Id="Exe">
         <File Id="ServerExe" Source="$(Src)\remoteject-server.exe" KeyPath="yes" />
@@ -71,6 +93,7 @@
                               Program="[#ServerExe]" Scope="any" IgnoreFailure="yes" />
         <?endif?>
       </Component>
+      <File Id="ManagerExe" Source="$(Src)\Remoteject-Server-Manager.exe" />
       <File Id="Changelog" Source="$(Src)\CHANGELOG.md" />
       <File Id="Manual" Source="$(Src)\MANUAL-SERVER.txt" />
       <File Id="Liesmich" Source="$(Src)\LIESMICH-SERVER.txt" />
@@ -92,8 +115,14 @@
         </Component>
       </Directory>
     </StandardDirectory>
-    <?else?>
+    <?endif?>
     <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="ManagerStart">
+        <Shortcut Id="StartManager" Name="Remoteject Server Manager" Description="Settings, start and stop of the Remoteject server"
+                  Target="[#ManagerExe]" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKMU" Key="Software\Remoteject\Installer" Name="ServerManager" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <?if $(Scope) = "perUser" ?>
       <Component Id="StartMenu">
         <!-- The console window stays open, so messages and errors can be read -->
         <Shortcut Id="StartServer" Name="Remoteject-Server" Description="Start the Remoteject server in a console window"
@@ -101,11 +130,12 @@
                   WorkingDirectory="INSTALLFOLDER" Icon="remoteject.ico" />
         <RegistryValue Root="HKCU" Key="Software\Remoteject\Installer" Name="ServerStartMenu" Type="integer" Value="1" KeyPath="yes" />
       </Component>
+      <?endif?>
     </StandardDirectory>
-    <?endif?>
 
     <Feature Id="Main" Title="Remoteject-Server">
       <ComponentGroupRef Id="Program" />
+      <ComponentRef Id="ManagerStart" />
       <?if $(Scope) = "perMachine" ?>
       <ComponentRef Id="DataFolder" />
       <?else?>

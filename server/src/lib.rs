@@ -10,7 +10,10 @@ pub mod conf;
 pub mod client;
 pub mod edition;
 mod files;
+pub mod home;
 pub mod i18n;
+#[cfg(windows)]
+pub mod instance;
 pub mod otp;
 pub mod owner;
 mod tls;
@@ -42,14 +45,14 @@ pub const DEFAULT_KEEP: usize = 50;
 /// ein Büro hinter einer gemeinsamen Adresse.
 pub const DEFAULT_PER_IP: usize = 100;
 /// Mehr lässt sich nicht einstellen: jede Verbindung kostet Threads und Speicher.
-const MAX_PER_IP: usize = 1000;
+pub const MAX_PER_IP: usize = 1000;
 /// Größte Datenbank beim Hochladen in MB (`REMOTEJECT_MAX_UPLOAD_MB`): sie liegt dabei im Speicher.
 /// `mem_limit` in den Compose-Dateien ist darauf abgestimmt.
 pub const DEFAULT_MAX_UPLOAD_MB: u64 = 128;
 /// Mehr lässt sich nicht einstellen, auch die Programme holen kaum mehr (`MAX_RESPONSE` in src/server/http.rs).
-const MAX_UPLOAD_MB: u64 = 512;
+pub const MAX_UPLOAD_MB: u64 = 512;
 /// Ein eigener Einrichtungscode sollte mindestens so lang sein.
-const INIT_TOKEN_LEN: usize = 16;
+pub const INIT_TOKEN_LEN: usize = 16;
 
 pub enum Tls {
     /// Nur HTTP, etwa hinter einem Reverse-Proxy mit eigenem Zertifikat.
@@ -89,7 +92,7 @@ pub fn var(k: &str) -> Option<String> {
     with_former(k, |k| std::env::var(k).ok())
 }
 
-pub(crate) fn with_former(k: &str, get: impl Fn(&str) -> Option<String>) -> Option<String> {
+pub fn with_former(k: &str, get: impl Fn(&str) -> Option<String>) -> Option<String> {
     let set = |k: &str| get(k).filter(|v| !v.trim().is_empty());
     set(k).or_else(|| set(&format!("{}{}", edition::FORMER_PREFIX?, k.strip_prefix(PREFIX)?)))
 }
@@ -172,11 +175,25 @@ impl Config {
                 &[&INIT_TOKEN_LEN.to_string()],
             ));
         }
+        if get("REMOTEJECT_INIT_TOKEN").is_some_and(|v| !code_works(&v)) {
+            out.push(
+                t(
+                    "Der Einrichtungscode in REMOTEJECT_INIT_TOKEN enthält Umlaute oder andere Sonderzeichen außerhalb von ASCII, so nimmt ihn das Programm nicht an.",
+                    "The setup code in REMOTEJECT_INIT_TOKEN contains characters outside of ASCII, such as umlauts, the program cannot use it like this.",
+                )
+                .into(),
+            );
+        }
         for p in get("REMOTEJECT_TRUSTED_PROXY").iter().flat_map(|v| v.split(',')).map(str::trim).filter(|p| !p.is_empty() && trusted_proxy(p).is_none()) {
             out.push(tf("REMOTEJECT_TRUSTED_PROXY: {} ist weder IP-Adresse noch Netz und zählt nicht.", "REMOTEJECT_TRUSTED_PROXY: {} is neither an IP address nor a network and is ignored.", &[p]));
         }
         out
     }
+}
+
+/// Der Einrichtungscode kommt in einer HTTP-Kopfzeile, dort geht nur druckbares ASCII.
+pub fn code_works(code: &str) -> bool {
+    code.chars().all(|c| c.is_ascii_graphic() || c == ' ')
 }
 
 /// Zeile auf der Konsole (Docker-Log, `edition::SERVICE_LOG`). `println!` bräche ab, wenn dort nichts mehr
@@ -301,6 +318,23 @@ pub fn cert_fingerprint(der: &[u8]) -> String {
     format!("SHA256:{}", h.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(":"))
 }
 
+/// Fingerabdruck des selbst signierten Zertifikats im Datenordner, `None`, solange es keins gibt.
+pub fn stored_fingerprint(data_dir: &Path) -> Option<String> {
+    pem_fingerprint(&std::fs::read(data_dir.join("server-cert.pem")).ok()?).ok()
+}
+
+/// Nähme der Server dieses Zertifikat mit diesem Schlüssel? Dann dessen Fingerabdruck.
+pub fn check_cert(cert: &Path, key: &Path) -> Res<String> {
+    let (cert, key, fingerprint) = read_cert(cert, key)?;
+    tls::config(&cert, &key).map(|_| fingerprint)
+}
+
+/// Einrichtungscode aus dem Datenordner, `None`, solange es keinen gibt. Legt anders als `init_token` nie einen an.
+pub fn stored_init_token(data_dir: &Path) -> Option<String> {
+    let text = conf::decode(&std::fs::read(data_dir.join(edition::SETUP_FILE)).ok()?).ok()?;
+    Some(text.trim().to_string()).filter(|t| !t.is_empty())
+}
+
 fn load_or_create_cert(dir: &Path, host: &str) -> Res<(Vec<u8>, Vec<u8>, String)> {
     let cert_p = dir.join("server-cert.pem");
     let key_p = dir.join("server-key.pem");
@@ -315,10 +349,15 @@ fn load_or_create_cert(dir: &Path, host: &str) -> Res<(Vec<u8>, Vec<u8>, String)
 fn read_cert(cert_p: &Path, key_p: &Path) -> Res<(Vec<u8>, Vec<u8>, String)> {
     let cert = std::fs::read(cert_p).map_err(|e| format!("{}: {e}", cert_p.display()))?;
     let key = std::fs::read(key_p).map_err(|e| format!("{}: {e}", key_p.display()))?;
-    let text = String::from_utf8_lossy(&cert).to_string();
+    let fingerprint = pem_fingerprint(&cert)?;
+    Ok((cert, key, fingerprint))
+}
+
+fn pem_fingerprint(cert: &[u8]) -> Res<String> {
+    let text = String::from_utf8_lossy(cert).to_string();
     let b64: String = text.lines().skip_while(|l| !l.starts_with("-----BEGIN CERTIFICATE")).skip(1).take_while(|l| !l.starts_with("-----END")).collect();
     let der = base64_decode(&b64).ok_or(t("Zertifikat nicht lesbar", "Certificate cannot be read"))?;
-    Ok((cert, key, cert_fingerprint(&der)))
+    Ok(cert_fingerprint(&der))
 }
 
 fn base64_decode(s: &str) -> Option<Vec<u8>> {
@@ -2392,8 +2431,8 @@ mod tests {
         let good = |k: &str| [("REMOTEJECT_TLS", "OFF"), ("REMOTEJECT_KEEP", "0"), ("REMOTEJECT_PER_IP", " 200 "), ("REMOTEJECT_MAX_UPLOAD_MB", "512"), ("REMOTEJECT_INIT_TOKEN", "0123456789abcdef"), ("REMOTEJECT_TRUSTED_PROXY", "10.0.0.5, 172.16.0.0/12,")].iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string());
         assert!(Config::notes(good).is_empty(), "{:?}", Config::notes(good));
         assert_eq!((Config::from_vars(good).keep_versions, Config::from_vars(good).per_ip), (0, 200));
-        let bad = |k: &str| [("REMOTEJECT_TLS", "aus"), ("REMOTEJECT_KEEP", "viele"), ("REMOTEJECT_PER_IP", "0"), ("REMOTEJECT_MAX_UPLOAD_MB", "0"), ("REMOTEJECT_INIT_TOKEN", "geheim"), ("REMOTEJECT_TRUSTED_PROXY", "proxy, 10.0.0.5")].iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string());
-        assert_eq!(Config::notes(bad).len(), 6, "{:?}", Config::notes(bad));
+        let bad = |k: &str| [("REMOTEJECT_TLS", "aus"), ("REMOTEJECT_KEEP", "viele"), ("REMOTEJECT_PER_IP", "0"), ("REMOTEJECT_MAX_UPLOAD_MB", "0"), ("REMOTEJECT_INIT_TOKEN", "geheimü"), ("REMOTEJECT_TRUSTED_PROXY", "proxy, 10.0.0.5")].iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string());
+        assert_eq!(Config::notes(bad).len(), 7, "{:?}", Config::notes(bad));
         assert_eq!(Config::from_vars(bad).per_ip, DEFAULT_PER_IP);
     }
 

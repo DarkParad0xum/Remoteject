@@ -70,14 +70,14 @@ The default port is 8444.
 
 STARTING WITHOUT DOCKER (Windows)
 There are three packages:
-- Remoteject-Server-<version>-windows-x64-portable.zip: unpack, start
-  remoteject-server.exe. The data goes into the subfolder "data" of the folder
-  it is started from, settings are made through environment variables as
-  described below.
+- Remoteject-Server-<version>-windows-x64-portable.zip: unpack, open
+  Remoteject-Server-Manager.exe and click "Start", or start
+  remoteject-server.exe directly (console window). The data goes into the
+  subfolder "data" of the folder it is started from.
 - ...-user.msi: installs without admin rights to
-  %LOCALAPPDATA%\Programs\Remoteject-Server. You start it from the Start menu
-  (Remoteject-Server) in a console window, the data is in the subfolder
-  "data". For testing; on the first start Windows asks for the firewall
+  %LOCALAPPDATA%\Programs\Remoteject-Server. You start it from the Start menu,
+  either with the Remoteject Server Manager or as "Remoteject-Server" in a
+  console window, the data is in the subfolder "data". For testing; on the first start Windows asks for the firewall
   permission (admin rights).
 - ...-system.msi: as the Windows service "RemotejectServer" (display name
   Remoteject-Server) for permanent operation, also via Intune. The service
@@ -100,7 +100,8 @@ There are three packages:
                       1 MB on, a new one begins at startup, the previous one
                       is called service.log.1). Sign-ins and changes are only
                       in data\server.log.
-  After a change to the conf (as administrator):
+  The easiest way to change settings is the manager (see below). After a change
+  to the conf by hand (as administrator):
     Restart-Service RemotejectServer
   When stopping, the service waits up to 20 seconds for running uploads.
   If an error ends it, Windows starts it again after one minute, from the
@@ -108,7 +109,38 @@ There are three packages:
   Uninstalling leaves %ProgramData%\Remoteject-Server in place.
 What Docker shows in the log (fingerprint, and the setup code on the first
 start) is in service.log for the service, otherwise in the console window.
-The setup code is also in data\setup-code.txt.
+The setup code is also in data\setup-code.txt. The manager shows both as well.
+
+MANAGER FOR WINDOWS
+The Remoteject Server Manager (Remoteject-Server-Manager.exe, in the Start menu
+under this name) comes with all three packages. It starts and stops the server,
+changes all settings and shows the fingerprint, the setup code and the log. It
+finds out by itself whether it is about the service or about the server in the
+same folder.
+- Settings are in remoteject-server.conf: for the service in
+  %ProgramData%\Remoteject-Server, otherwise next to remoteject-server.exe. The
+  manager only changes the lines concerned, the rest of the file stays. An empty
+  field means the default (grey in the field). Changes apply from the next start
+  of the server.
+- Without the service, the server reads the conf next to its exe as well, also
+  when it is started by hand. Environment variables of the same name take
+  precedence. Relative paths in the conf start at this folder.
+- For the service, Windows asks for admin rights before the window opens and
+  whenever you start or stop it from the notification area, without the service
+  never.
+- Without the service, the server goes on running after the manager is closed,
+  until somebody stops it or the user signs out. Its messages are then in
+  service.log next to the exe.
+- Icon in the notification area: show it in the manager under General, hide it
+  in the menu of the icon. While shown, it starts when the user signs in. The dot
+  tells whether the server is running.
+- An update with the MSI closes the manager and the icon. The user.msi also stops
+  the server, but afterwards starts again what was running. With the system.msi
+  through software distribution the icon only comes back at the next sign-in. If
+  several users show the icon and one of them runs the MSI by hand, the others
+  hide it first.
+  With the portable package, stop the server and close window and icon before
+  replacing the files.
 
 SERVER ADDRESS IN REMOTEJECT
 Remoteject uses the port exactly as it is in the address and never adds one
@@ -118,7 +150,7 @@ which means 443.
   behind a reverse proxy:  https://remoteject.example.com  (without a port)
 So only give the port if no reverse proxy sits in front.
 
-SETTINGS (environment variables)
+SETTINGS (environment variables, on Windows also remoteject-server.conf)
 REMOTEJECT_HOSTNAME
                 name in the certificate, default remoteject (plus always localhost)
 REMOTEJECT_LISTEN
@@ -144,13 +176,16 @@ REMOTEJECT_MAX_UPLOAD_MB
                 database can always grow to twice its size, even beyond this.
 REMOTEJECT_INIT_TOKEN
                 fixed setup code instead of a generated one, random and at least
-                16 characters long (the log warns about a shorter one)
+                16 characters long, without umlauts or other characters outside
+                of ASCII (otherwise the log warns)
 REMOTEJECT_DATA
                 data folder, default ./data (/data in the container, for the
                 service %ProgramData%\Remoteject-Server\data)
 REMOTEJECT_LANG
                 language of the log and the messages, de or en. The default is
                 English, "de" switches to German.
+TZ              only in the container: time zone for the times in the log, such
+                as Europe/Berlin (default UTC)
 REMOTEJECT_TRUSTED_PROXY
                 behind a reverse proxy: its address or network, such as
                 172.16.0.0/12 for a Docker network (several separated by
@@ -350,6 +385,8 @@ Docker. Raise them along if needed:
 - mem_limit: 16 times REMOTEJECT_MAX_UPLOAD_MB (so 2g for 128), the same for a
   larger existing database
 - pids_limit: 10 times REMOTEJECT_PER_IP
+A "deploy:" section of your own with limits does not work together with
+pids_limit, then put all limits there and leave out mem_limit and pids_limit.
 docker stop and docker compose up let running uploads finish (up to 20 seconds,
 that is what stop_grace_period in docker-compose.yml is for).
 

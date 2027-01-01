@@ -1,6 +1,6 @@
 [package]
 name = "remoteject"
-version = "2.0.1"
+version = "2.1.1"
 edition = "2021"
 description = "Remoteject, Verwaltung von Fernverbindungen"
 
@@ -12,7 +12,7 @@ path = "src/main.rs"
 # Die Version oben ist die Release-Nummer (make-release.ps1 liest die erste version-Zeile),
 # server/Cargo.toml trägt dieselbe.
 [workspace]
-members = ["server", "vendor/transfer-core"]
+members = ["server", "server/manager", "vendor/transfer-core"]
 
 # tiny_http mit Sicherheitsfixes, siehe vendor/tiny_http/AENDERUNGEN.txt
 [patch.crates-io]

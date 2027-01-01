@@ -1,5 +1,5 @@
 """Writes the licences of all Rust packages built into the program to assets/LICENSES.txt, those of the server to
-server/LICENSES.txt.
+server/LICENSES.txt, those of its manager to server/manager/LICENSES.txt.
 Run it after every change to Cargo.lock, a test checks that.
 
     python tools/licenses.py
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CARGO = Path(os.environ["USERPROFILE"]) / ".cargo/bin/cargo.exe"
 WINDOWS = "x86_64-pc-windows-msvc"
 LINUX = "x86_64-unknown-linux-gnu"
-OWN = {"remoteject", "remoteject-server", "transfer-core", "frameject"}
+OWN = {"remoteject", "remoteject-server", "remoteject-server-manager", "transfer-core", "frameject"}
 # The crates come without a licence file, the text is the one of https://github.com/wravery/webview2-rs
 WEBVIEW2 = "MIT License\n\nCopyright (c) 2021 Bill Avery\n\n" + (ROOT / "vendor/tiny_http/LICENSE-MIT").read_text(encoding="utf-8").replace("\r\n", "\n").split("\n\n", 1)[1].strip()
 NOVNC = "HERKUNFT.txt", "LICENSE.txt", "AUTHORS", "docs/LICENSE.MPL-2.0", "docs/LICENSE.BSD-2-Clause", "docs/LICENSE.BSD-3-Clause", "vendor/pako/LICENSE"
@@ -90,6 +90,7 @@ def main():
     novnc = "# noVNC\n\n" + "\n\n".join(f"==== {f} ====\n\n" + (ROOT / "vendor/novnc" / f).read_text(encoding="utf-8").replace("\r\n", "\n").strip() for f in NOVNC)
     write("remoteject", [WINDOWS], "assets/LICENSES.txt", [novnc])
     write("remoteject-server", [WINDOWS, LINUX], "server/LICENSES.txt")
+    write("remoteject-server-manager", [WINDOWS], "server/manager/LICENSES.txt")
     (ROOT / "tools/licenses.stamp").write_text(stamp() + "\n", newline="\n")
 
 

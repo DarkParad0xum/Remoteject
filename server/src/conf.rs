@@ -1,4 +1,4 @@
-//! Einstellungsdatei des Windows-Dienstes (`remoteject-server.conf`): NAME=Wert je Zeile. Editoren und
+//! Einstellungsdatei des Servers unter Windows (`remoteject-server.conf`, wo sie liegt: `home`): NAME=Wert je Zeile. Editoren und
 //! PowerShell speichern sie je nach Fassung als UTF-8, UTF-16 oder ANSI. Alles davon wird gelesen;
 //! was sich nicht lesen lässt, ist ein Fehler. Sonst liefe der Dienst still mit Standardwerten.
 
@@ -49,6 +49,48 @@ pub fn parse(text: &str) -> (Vec<(String, String)>, Vec<usize>) {
     (vars, ignored)
 }
 
+/// Heutiger Name einer Einstellung.
+pub fn current(name: &str) -> String {
+    match crate::edition::FORMER_PREFIX.and_then(|p| name.strip_prefix(p)) {
+        Some(rest) => format!("{}{rest}", crate::PREFIX),
+        None => name.into(),
+    }
+}
+
+/// Eine Änderung an der Datei. `value` leer: wieder abgeschaltet, in der Zeile steht dann `example`.
+pub struct Change<'a> {
+    pub name: &'a str,
+    pub value: &'a str,
+    pub example: &'a str,
+}
+
+/// Ändert nur die Zeilen dieser Einstellungen, alles andere bleibt, wie es ist. Ein neuer Wert kommt dorthin, wo die Einstellung
+/// steht, sonst an die Stelle ihres Beispiels (`#NAME=...`), sonst ans Ende.
+pub fn edit(text: &str, changes: &[Change]) -> String {
+    let end = if text.contains("\r\n") || text.is_empty() { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = text.lines().map(String::from).collect();
+    for c in changes {
+        let name_of = |l: &str| l.split_once('=').map(|(k, _)| current(k.trim()));
+        let active = |l: &String| name_of(l).is_some_and(|n| n == c.name);
+        let sample = |l: &String| l.trim_start().strip_prefix('#').and_then(name_of).is_some_and(|n| n == c.name);
+        let at = lines.iter().rposition(active).or_else(|| lines.iter().position(sample));
+        let line = if c.value.is_empty() { format!("#{}={}", c.name, c.example) } else { format!("{}={}", c.name, c.value) };
+        match at {
+            Some(i) => lines[i] = line,
+            None if c.value.is_empty() => continue,
+            None => lines.push(line),
+        }
+        // Weitere Zeilen derselben Einstellung überstimmten sie sonst oder verwirrten nur
+        let kept = at.unwrap_or(lines.len() - 1);
+        let mut i = 0;
+        lines.retain(|l| {
+            i += 1;
+            i - 1 == kept || !active(l)
+        });
+    }
+    lines.iter().map(|l| format!("{l}{end}")).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -84,6 +126,34 @@ mod tests {
         let no_bom: Vec<u8> = "REMOTEJECT_KEEP=7".encode_utf16().flat_map(u16::to_le_bytes).collect();
         for (what, bytes) in [("UTF-16 ohne BOM", no_bom.as_slice()), ("halbes Zeichen", b"\xFF\xFER"), ("kaputtes UTF-8", b"\xEF\xBB\xBFa\xFF"), ("unbelegt", b"a\x81")] {
             assert!(decode(bytes).is_err(), "{what}");
+        }
+    }
+
+    fn set<'a>(name: &'a str, value: &'a str) -> Change<'a> {
+        Change { name, value, example: "50" }
+    }
+
+    #[test]
+    fn edit_touches_only_its_lines() {
+        let text = "# Kopf\r\n\r\n# Fassungen\r\n#REMOTEJECT_KEEP=50\r\n  REMOTEJECT_TLS = auto  \r\nkaputt\r\n";
+        assert_eq!(edit(text, &[]), text);
+        let on = edit(text, &[set("REMOTEJECT_KEEP", "7")]);
+        assert_eq!(on, text.replace("#REMOTEJECT_KEEP=50", "REMOTEJECT_KEEP=7"));
+        assert_eq!(edit(&on, &[set("REMOTEJECT_KEEP", "")]), text, "wieder abgeschaltet");
+        assert_eq!(edit(text, &[set("REMOTEJECT_PER_IP", "")]), text, "nichts abzuschalten");
+        assert_eq!(edit(text, &[set("REMOTEJECT_PER_IP", "9")]), format!("{text}REMOTEJECT_PER_IP=9\r\n"));
+        assert_eq!(edit("A=1\n#x", &[set("REMOTEJECT_KEEP", "2")]), "A=1\n#x\nREMOTEJECT_KEEP=2\n");
+        assert_eq!(edit("", &[set("REMOTEJECT_KEEP", "2")]), "REMOTEJECT_KEEP=2\r\n");
+    }
+
+    /// Mehrfach gesetzt zählt beim Start die letzte Zeile: die wird geändert, die anderen fallen weg.
+    #[test]
+    fn edit_leaves_one_line() {
+        let out = edit("REMOTEJECT_KEEP=1\n#REMOTEJECT_KEEP=50\nREMOTEJECT_KEEP=2\nREMOTEJECT_TLS=off\n", &[set("REMOTEJECT_KEEP", "3"), set("REMOTEJECT_TLS", "auto")]);
+        assert_eq!(out, "#REMOTEJECT_KEEP=50\nREMOTEJECT_KEEP=3\nREMOTEJECT_TLS=auto\n");
+        if let Some(p) = crate::edition::FORMER_PREFIX {
+            let out = edit(&format!("{p}KEEP=1\nREMOTEJECT_TLS=off\n"), &[set("REMOTEJECT_KEEP", "3")]);
+            assert_eq!(out, "REMOTEJECT_KEEP=3\nREMOTEJECT_TLS=off\n", "unter dem früheren Namen");
         }
     }
 }

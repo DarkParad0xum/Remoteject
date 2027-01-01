@@ -277,7 +277,7 @@ mod tests {
     /// Nach jeder Änderung an Cargo.lock gehört tools/licenses.py aufgerufen.
     #[test]
     fn licenses_match_the_packages() {
-        let own = ["remoteject", "remoteject-server", "transfer-core", "frameject"];
+        let own = ["remoteject", "remoteject-server", "remoteject-server-manager", "transfer-core", "frameject"];
         let lock = include_str!("../../Cargo.lock").replace("\r\n", "\n");
         let value = |l: &str, key: &str| l.strip_prefix(key).map(|v| v.trim_matches('"').to_string());
         let mut lines = lock.lines();

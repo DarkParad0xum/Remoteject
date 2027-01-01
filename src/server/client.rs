@@ -713,12 +713,12 @@ pub(super) mod tests {
         assert_eq!((t.base.as_str(), t.db.as_str()), ("http://srv:9", "x"));
         // Nie ein Port von selbst: ohne Angabe der des Schemas, ohne Schema https, also 443 (etwa
         // hinter einem Reverse-Proxy); den Standardport des Servers nur, wenn er dasteht
-        for (addr, port) in [("rdpm.firma.local", 443), ("https://rdpm.firma.local", 443), ("rdpm.firma.local:8444", 8444), ("https://rdpm.firma.local:8444", 8444), ("http://rdpm.firma.local", 80)] {
+        for (addr, port) in [("remoteject.firma.local", 443), ("https://remoteject.firma.local", 443), ("remoteject.firma.local:8444", 8444), ("https://remoteject.firma.local:8444", 8444), ("http://remoteject.firma.local", 80)] {
             let t = ServerTarget::parse(&format!("{addr}/db/x")).unwrap();
             assert_eq!(port_of(&t), Some(port), "{addr}");
         }
-        assert_eq!(ServerTarget::parse("rdpm.firma.local/db/x").unwrap().base, "https://rdpm.firma.local");
-        assert_eq!(ServerTarget::parse("rdpm.firma.local:8444/db/x").unwrap().base, "https://rdpm.firma.local:8444");
+        assert_eq!(ServerTarget::parse("remoteject.firma.local/db/x").unwrap().base, "https://remoteject.firma.local");
+        assert_eq!(ServerTarget::parse("remoteject.firma.local:8444/db/x").unwrap().base, "https://remoteject.firma.local:8444");
         assert!(ServerTarget::parse(&format!("srv/db/{}", "a".repeat(64))).is_ok());
         let long = format!("srv/db/{}", "a".repeat(65));
         for bad in ["srv/db/a b", "srv/db/", "srv", "/db/x", "srv/db/ä", "srv/db/x/y", "ftp://srv/db/x", "https:///db/x", long.as_str()] {

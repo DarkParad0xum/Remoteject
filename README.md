@@ -23,7 +23,7 @@ On your own with a database file, or as a team with the Remoteject server that y
 
 ## In a team
 
-- **Remoteject server:** keeps the database in one place, in Docker or as a Windows service. It cannot read the contents, they are
+- **Remoteject server:** keeps the database in one place, in Docker or on Windows with its own manager. It cannot read the contents, they are
   only decrypted on the PCs. If it cannot be reached, the last copy opens read-only.
 - **Roles:** administrator, editor and reader. Readers connect without seeing passwords.
 - **Protected folders:** only selected accounts see them, their contents have a key of their own.

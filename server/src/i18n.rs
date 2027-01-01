@@ -50,9 +50,10 @@ mod tests {
     }
 
     /// Text mit Umlaut oder ß, der kein Satz für Menschen ist, nach seinem Anfang
-    const NOT_SHOWN: [&str; 3] = [
-        // die deutsche Hälfte von `conf_template`
-        "# Einstellungen des Remoteject-Server-Dienstes",
+    const NOT_SHOWN: [&str; 4] = [
+        // die deutschen Hälften von `Home::template`
+        "# Einstellungen des Remoteject-Server",
+        "# Adresse und Port",
         // steht so in der Datenbank (`STATE_ACTIONS`)
         "Benutzer geändert",
         // Text eines `expect`
@@ -116,6 +117,8 @@ mod tests {
             ("conf.rs", include_str!("conf.rs")),
             ("files.rs", include_str!("files.rs")),
             ("i18n.rs", include_str!("i18n.rs")),
+            ("home.rs", include_str!("home.rs")),
+            ("instance.rs", include_str!("instance.rs")),
             ("lib.rs", include_str!("lib.rs")),
             ("main.rs", include_str!("main.rs")),
             ("otp.rs", include_str!("otp.rs")),

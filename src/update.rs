@@ -1406,9 +1406,9 @@ mod tests {
 
     #[test]
     fn server_cap_holds_back_newer_release() {
-        let cap = Cap::Upto { version: "5.0.4".into(), server: "https://rdpm.example.local".into() };
+        let cap = Cap::Upto { version: "5.0.4".into(), server: "https://remoteject.example.local".into() };
         let e = allowed("5.1.1", &cap).unwrap_err();
-        assert_eq!(e, "Version 5.1.1 ist verfügbar, der Server https://rdpm.example.local hat aber erst 5.0.4. Erst den Server aktualisieren.");
+        assert_eq!(e, "Version 5.1.1 ist verfügbar, der Server https://remoteject.example.local hat aber erst 5.0.4. Erst den Server aktualisieren.");
         assert!(allowed("5.0.4", &cap).is_ok());
         assert!(allowed("5.0.3", &cap).is_ok());
         assert!(allowed("9.9.9", &Cap::None).is_ok());

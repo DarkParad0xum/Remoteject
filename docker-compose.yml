@@ -44,6 +44,8 @@ services:
       REMOTEJECT_TLS: auto
       # Language of the log and the messages: en or de
       REMOTEJECT_LANG: en
+      # Time zone for the times in the log, without it they are in UTC
+      # TZ: "Europe/Berlin"
       # This many of the latest versions of each database are always kept, plus older ones at growing intervals
       # (see MANUAL-SERVER.txt, also for the space needed).
       REMOTEJECT_KEEP: "50"

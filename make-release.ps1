@@ -22,6 +22,9 @@ $utf8 = [Text.UTF8Encoding]::new($false)
 
 $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
 if (-not (Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version)) \(" -Quiet)) { throw "CHANGELOG.md has no section for $version." }
+foreach ($f in 'server\Cargo.toml', 'server\manager\Cargo.toml') {
+    if (-not (Select-String -Path $f -Pattern "^version = `"$([regex]::Escape($version))`"" -Quiet)) { throw "$f has another version than $version." }
+}
 
 $cargo = (Get-Command cargo -ErrorAction Ignore).Source
 if (-not $cargo) { $cargo = Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe' }
@@ -86,8 +89,8 @@ if ($env:REMOTEJECT_SIGN_KEY -and $wix) {
 else { Write-Warning 'No key (REMOTEJECT_SIGN_KEY) or no MSI, no update.json.' }
 
 # The server, with the program files it hands out as an update
-Copy-Item (Join-Path $target 'release\remoteject-server.exe'), CHANGELOG.md, MANUAL-SERVER.txt, LIESMICH-SERVER.txt $server
-[IO.File]::WriteAllText("$server\LICENSES.txt", "# Remoteject`n`n" + (Get-Content LICENSE -Raw).TrimEnd() + "`n`n" + (Get-Content server\LICENSES.txt -Raw), $utf8)
+Copy-Item (Join-Path $target 'release\remoteject-server.exe'), (Join-Path $target 'release\Remoteject-Server-Manager.exe'), CHANGELOG.md, MANUAL-SERVER.txt, LIESMICH-SERVER.txt $server
+[IO.File]::WriteAllText("$server\LICENSES.txt", "# Remoteject`n`n" + (Get-Content LICENSE -Raw).TrimEnd() + "`n`n" + (Get-Content server\LICENSES.txt -Raw).TrimEnd() + "`n`n# Remoteject-Server-Manager.exe`n`n" + (($licenses | Select-Object -Skip 2 -First 5) -join "`n`n") + "`n`n" + (Get-Content server\manager\LICENSES.txt -Raw), $utf8)
 foreach ($f in 'Dockerfile', 'docker-compose.yml', '.dockerignore', 'MANUAL-SERVER.txt', 'LIESMICH-SERVER.txt', 'CHANGELOG.md', 'LICENSE', 'Cargo.toml', 'Cargo.lock', 'build.rs') { Copy-Item $f $docker }
 foreach ($f in git ls-files src server vendor) {
     New-Item -ItemType Directory -Force (Split-Path "$docker\$f") | Out-Null

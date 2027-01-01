@@ -71,13 +71,14 @@ Standardport ist 8444.
 STARTEN OHNE DOCKER (Windows)
 Drei Fassungen:
 - Remoteject-Server-<version>-windows-x64-portable.zip: entpacken,
-  remoteject-server.exe starten. Die Daten landen im Unterordner "data" des
-  Ordners, aus dem gestartet wird, Einstellungen wie unten über
-  Umgebungsvariablen.
+  Remoteject-Server-Manager.exe öffnen und dort auf "Starten" klicken, oder
+  remoteject-server.exe direkt starten (Konsolenfenster). Die Daten landen im
+  Unterordner "data" des Ordners, aus dem gestartet wird.
 - ...-user.msi: ohne Adminrechte nach
   %LOCALAPPDATA%\Programs\Remoteject-Server. Gestartet wird über das
-  Startmenü (Remoteject-Server) in einem Konsolenfenster, die Daten liegen
-  im Unterordner "data". Zum Testen; Windows fragt beim ersten Start nach
+  Startmenü, entweder mit der Remoteject-Server-Verwaltung oder als
+  "Remoteject-Server" in einem Konsolenfenster, die Daten liegen im
+  Unterordner "data". Zum Testen; Windows fragt beim ersten Start nach
   der Firewall-Freigabe (Adminrechte).
 - ...-system.msi: als Windows-Dienst "RemotejectServer" (Anzeigename
   Remoteject-Server) für den Dauerbetrieb, auch über Intune. Der Dienst
@@ -100,7 +101,8 @@ Drei Fassungen:
                       1 MB beginnt beim Start eine neue, die vorige heißt
                       service.log.1). Anmeldungen und Änderungen stehen nur
                       in data\server.log.
-  Nach einer Änderung an der conf (als Administrator):
+  Eingestellt wird am einfachsten mit der Verwaltung (siehe unten). Nach einer
+  Änderung von Hand an der conf (als Administrator):
     Restart-Service RemotejectServer
   Beim Beenden wartet der Dienst bis zu 20 Sekunden auf laufende Uploads.
   Beendet ihn ein Fehler, startet Windows ihn nach einer Minute neu, ab dem
@@ -109,7 +111,36 @@ Drei Fassungen:
 Was bei Docker im Log steht (Fingerabdruck, beim ersten Start der
 Einrichtungscode), steht beim Dienst in service.log, sonst im
 Konsolenfenster. Der Einrichtungscode liegt außerdem in
-data\setup-code.txt.
+data\setup-code.txt. Beides zeigt auch die Verwaltung.
+
+VERWALTUNG UNTER WINDOWS
+Die Remoteject-Server-Verwaltung (Remoteject-Server-Manager.exe, im Startmenü
+unter diesem Namen) liegt allen drei Fassungen bei. Sie startet und stoppt den
+Server, ändert alle Einstellungen und zeigt Fingerabdruck, Einrichtungscode
+und Log. Ob es um den Dienst oder um den Server im selben Ordner geht, merkt
+sie selbst.
+- Einstellungen stehen in remoteject-server.conf: beim Dienst unter
+  %ProgramData%\Remoteject-Server, sonst neben remoteject-server.exe. Die
+  Verwaltung ändert nur die betroffenen Zeilen, der Rest der Datei bleibt. Ein
+  leeres Feld heißt Vorgabe (grau im Feld). Sie gelten ab dem nächsten Start
+  des Servers.
+- Ohne Dienst liest der Server die conf neben seiner exe ebenfalls, auch wenn
+  er von Hand gestartet wird. Umgebungsvariablen mit demselben Namen gehen vor.
+  Relative Pfade in der conf gelten ab diesem Ordner.
+- Beim Dienst fragt Windows vor dem Fenster und vor jedem Starten und Stoppen
+  aus dem Infobereich nach Adminrechten, ohne Dienst nie.
+- Ohne Dienst läuft der Server nach dem Schließen der Verwaltung weiter, bis
+  ihn jemand stoppt oder sich der Benutzer abmeldet. Seine Meldungen stehen
+  dann in service.log neben der exe.
+- Symbol im Infobereich: in der Verwaltung unter Allgemein einblenden, im Menü
+  des Symbols ausblenden. Eingeblendet startet es mit der Anmeldung des
+  Benutzers. Der Punkt zeigt, ob der Server läuft.
+- Ein Update über die MSI schließt Verwaltung und Symbol. Bei der user.msi
+  hält es auch den Server an, startet danach aber wieder, was lief. Bei der
+  system.msi über die Softwareverteilung kommt das Symbol erst mit der
+  nächsten Anmeldung zurück. Haben mehrere Benutzer das Symbol eingeblendet und
+  einer von ihnen startet die MSI von Hand, blenden die anderen es vorher aus. Bei der portablen Fassung vor dem Austauschen
+  der Dateien den Server stoppen und Fenster und Symbol schließen.
 
 SERVER-ADRESSE IN REMOTEJECT
 Remoteject nimmt den Port so, wie er in der Adresse steht, und hängt nie
@@ -118,7 +149,7 @@ selbst einen an. Ohne Port gilt der des Schemas, ohne Schema https, also 443.
   hinter einem Reverse-Proxy:  https://remoteject.example.com  (ohne Port)
 Den Port also nur angeben, wenn kein Reverse-Proxy davor sitzt.
 
-EINSTELLUNGEN (Umgebungsvariablen)
+EINSTELLUNGEN (Umgebungsvariablen, unter Windows auch remoteject-server.conf)
 REMOTEJECT_HOSTNAME
                 Name im Zertifikat, Standard remoteject (dazu immer localhost)
 REMOTEJECT_LISTEN
@@ -144,12 +175,15 @@ REMOTEJECT_MAX_UPLOAD_MB
                 immer auf das Doppelte wachsen, auch über den Wert hinaus.
 REMOTEJECT_INIT_TOKEN
                 fester Einrichtungscode statt eines erzeugten, zufällig und
-                mindestens 16 Zeichen lang (bei weniger warnt das Log)
+                mindestens 16 Zeichen lang, ohne Umlaute (sonst warnt das
+                Log)
 REMOTEJECT_DATA
                 Datenordner, Standard ./data (im Container /data, beim
                 Dienst %ProgramData%\Remoteject-Server\data)
 REMOTEJECT_LANG
                 Sprache von Log und Meldungen, de oder en (Vorgabe)
+TZ              nur im Container: Zeitzone für die Zeiten im Log, etwa
+                Europe/Berlin (Vorgabe UTC)
 REMOTEJECT_TRUSTED_PROXY
                 hinter einem Reverse-Proxy: dessen Adresse oder Netz,
                 etwa 172.16.0.0/12 für ein Docker-Netz (mehrere durch
@@ -347,6 +381,8 @@ auch. Bei Bedarf mitziehen:
 - mem_limit: 16 mal REMOTEJECT_MAX_UPLOAD_MB (bei 128 also 2g), ebenso bei einer
   größeren vorhandenen Datenbank
 - pids_limit: 10 mal REMOTEJECT_PER_IP
+Ein eigener Abschnitt "deploy:" mit Grenzen verträgt sich nicht mit pids_limit,
+dann dort alle Grenzen eintragen und mem_limit und pids_limit weglassen.
 docker stop und docker compose up lassen laufende Uploads noch fertig werden
 (bis zu 20 Sekunden, dafür steht stop_grace_period in der docker-compose.yml).
 

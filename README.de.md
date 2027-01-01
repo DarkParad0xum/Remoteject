@@ -23,7 +23,7 @@ Anmeldedaten. Allein mit einer Datenbankdatei oder als Team mit dem Remoteject-S
 
 ## Im Team
 
-- **Remoteject-Server:** hält die Datenbank an einer Stelle, mit Docker oder als Windows-Dienst. Lesen kann er die Inhalte nicht,
+- **Remoteject-Server:** hält die Datenbank an einer Stelle, mit Docker oder unter Windows mit eigener Verwaltung. Lesen kann er die Inhalte nicht,
   entschlüsselt wird nur auf dem PC. Ist er nicht erreichbar, öffnet sich die letzte Kopie zum Lesen.
 - **Rollen:** Administrator, Bearbeiter und Leser. Leser verbinden, sehen aber keine Kennwörter.
 - **Geschützte Ordner:** nur ausgewählte Konten sehen sie, der Inhalt hat einen eigenen Schlüssel.

@@ -14,7 +14,7 @@ fn title() -> &'static str {
 }
 
 /// Beispiel im Feld Server-Adresse
-const ADDR_HINT: &str = "https://rdpm.firma.local";
+const ADDR_HINT: &str = "https://remoteject.firma.local";
 
 /// Hinweis unter den Feldern: `ServerTarget::parse` hängt nie einen Port an.
 fn port_hint() -> &'static str {
@@ -516,10 +516,10 @@ mod tests {
     #[test]
     fn http_warning_only_for_http() {
         let text = t("Achtung: http:// überträgt ohne Verschlüsselung. Nur zum Testen verwenden.", "Warning: http:// transfers without encryption. Use for testing only.");
-        for addr in ["http://rdpm.firma.local", " HTTP://srv:8444", "Http://10.0.0.5/db/team"] {
+        for addr in ["http://remoteject.firma.local", " HTTP://srv:8444", "Http://10.0.0.5/db/team"] {
             assert_eq!(http_warning(addr), Some(text), "{addr}");
         }
-        for addr in ["", "https://rdpm.firma.local", "rdpm.firma.local", "http", "http:/srv", "srv/http://x", "httpx://srv"] {
+        for addr in ["", "https://remoteject.firma.local", "remoteject.firma.local", "http", "http:/srv", "srv/http://x", "httpx://srv"] {
             assert_eq!(http_warning(addr), None, "{addr}");
         }
     }

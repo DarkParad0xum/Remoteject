@@ -4422,7 +4422,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "remoteject"
-version = "2.0.1"
+version = "2.1.1"
 dependencies = [
  "aes-gcm 0.10.3",
  "alacritty_terminal",
@@ -4475,7 +4475,7 @@ dependencies = [
 
 [[package]]
 name = "remoteject-server"
-version = "2.0.1"
+version = "2.1.1"
 dependencies = [
  "aes-gcm 0.10.3",
  "ed25519-dalek 2.2.0",
@@ -4493,6 +4493,21 @@ dependencies = [
  "windows-sys 0.59.0",
  "winresource",
  "x25519-dalek",
+]
+
+[[package]]
+name = "remoteject-server-manager"
+version = "2.1.1"
+dependencies = [
+ "chrono",
+ "egui",
+ "frameject",
+ "image",
+ "remoteject-server",
+ "rfd",
+ "sha2 0.10.9",
+ "windows-sys 0.59.0",
+ "winresource",
 ]
 
 [[package]]

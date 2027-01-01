@@ -85,6 +85,10 @@ const COLUMNS: [(&str, usize); 14] = [
 /// weg bekommt sie danach niemand.
 const SPARE_COLUMNS: usize = 4;
 
+fn columns_allowed(table: &str) -> usize {
+    COLUMNS.iter().find(|(t, _)| *t == table).map_or(0, |(_, n)| *n) + SPARE_COLUMNS
+}
+
 /// Spalten, die ein Client nachrüstet (`LATE_COLUMNS` in src/dbfile/file.rs), nur mit diesem Typ.
 const LATE_COLUMNS: [(&str, &str, &str); 3] = [("folders", "recovery", "BLOB"), ("folders", "recovery_code", "BLOB"), ("folders", "escrow", "BLOB")];
 
@@ -558,6 +562,10 @@ impl Db {
                 .map_err(|e| e.to_string())?
                 .collect::<Result<_, _>>()
                 .map_err(|e| e.to_string())?;
+            // Eine mehr als erlaubt liest er noch ein: `check_columns` nennt sie dann mit dem passenden Text
+            if list.len() > columns_allowed(name) + 1 {
+                return Err(tf("Zu viele Spalten in Tabelle \"{}\".", "Too many columns in table \"{}\".", &[name]));
+            }
             if let Some(c) = list.iter().find(|c| c.5 != 0) {
                 return Err(tf("Unerlaubte berechnete Spalte \"{}\" in Tabelle \"{}\".", "Computed column \"{}\" in table \"{}\" is not allowed.", &[&c.0, name]));
             }
@@ -566,10 +574,11 @@ impl Db {
         // Vor dem Einlesen: Im Speicher kostet jede Zelle ein Vielfaches ihres Platzes in der
         // Datei, und leere oder vorbelegte Spalten kosten dort gar nichts. Ohne Grenze bläht eine
         // kleine Datei mit vielen Spalten den Server auf (die Prüfung läuft unter der globalen Sperre).
+        // `NOT INDEXED`: sonst zählt SQLite über den kleinsten Index, und ein untergeschobener leerer meldete null Zeilen.
         let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
         let mut cells: u64 = 0;
         for name in &names {
-            let rows: i64 = conn.query_row(&format!("SELECT count(*) FROM {name}"), [], |r| r.get(0)).map_err(|e| e.to_string())?;
+            let rows: i64 = conn.query_row(&format!("SELECT count(*) FROM {name} NOT INDEXED"), [], |r| r.get(0)).map_err(|e| e.to_string())?;
             cells += rows.max(0) as u64 * (cols[name].len() as u64 + 1);
         }
         if cells > 1_000_000 + size / 16 {
@@ -1052,8 +1061,7 @@ pub fn check_columns(o: &Db, n: &Db) -> Res<()> {
         if !added.map(|cols| cols.split(',').all(|c| plain_column(c) && late_type_ok(table, c))).unwrap_or(false) {
             return changed(table);
         }
-        let known = COLUMNS.iter().find(|(t, _)| t == table).map_or(0, |(_, n)| *n);
-        if n.cols[table].len() > known + SPARE_COLUMNS {
+        if n.cols[table].len() > columns_allowed(table) {
             return Err(tf("{}: zu viele neue Spalten in Tabelle \"{}\".", "{}: too many new columns in table \"{}\".", &[rejected(), table]));
         }
     }
@@ -2120,6 +2128,31 @@ CREATE TABLE group_access (folder_id TEXT NOT NULL, user_id TEXT NOT NULL, wrapp
         assert!(Db::open(&p).unwrap_err().contains("Format"));
         let p = make("noformat", "DELETE FROM meta WHERE key = 'format';");
         assert!(Db::open(&p).unwrap_err().contains("Format"));
+    }
+
+    /// Ein leerer untergeschobener Index versteckt keine Zeilen vor der Zählung, und weit mehr Spalten als erlaubt
+    /// liest der Server gar nicht erst ein.
+    #[test]
+    fn hidden_rows_are_counted() {
+        let n = edit(&team("zaehlen"), "zaehlen_n", |c| {
+            c.execute_batch(
+                "INSERT INTO icons SELECT 'i'||i, '', x'', '' FROM (WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<250000) SELECT i FROM n);
+                 CREATE TABLE leer (id TEXT PRIMARY KEY);
+                 PRAGMA writable_schema = ON;
+                 UPDATE sqlite_master SET rootpage = (SELECT rootpage FROM sqlite_master WHERE name = 'sqlite_autoindex_leer_1') WHERE name = 'sqlite_autoindex_icons_1';
+                 DELETE FROM sqlite_master WHERE tbl_name = 'leer';",
+            )
+            .unwrap();
+            for i in 0..SPARE_COLUMNS {
+                c.execute_batch(&format!("ALTER TABLE icons ADD COLUMN x{i} INTEGER")).unwrap();
+            }
+        });
+        let rows: i64 = Connection::open(&n).unwrap().query_row("SELECT count(*) FROM icons", [], |r| r.get(0)).unwrap();
+        assert_eq!(rows, 0, "über den Index gezählt");
+        let err = Db::open(&n).unwrap_err();
+        assert!(err.contains("zu viele Zeilen"), "{err}");
+        let wide = make("breit", &(0..200).map(|i| format!("ALTER TABLE icons ADD COLUMN y{i} INTEGER;")).collect::<String>());
+        assert!(Db::open(&wide).unwrap_err().contains("Zu viele Spalten"));
     }
 
     /// Grenzen je Tabelle passen zum Schema des Clients; mehr als ein paar neue Spalten nimmt der Server
