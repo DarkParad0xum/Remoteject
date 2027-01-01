@@ -68,14 +68,37 @@ How everything works is described in [MANUAL.txt](MANUAL.txt).
 
 ## The server
 
-You only need it if several people or PCs share a database. With Docker:
+You only need it if several people or PCs share a database. It runs in Docker or on Windows.
+
+### Docker
 
 1. Unpack `Remoteject-Server-<version>-docker.zip`.
 2. In `docker-compose.yml`, set `REMOTEJECT_HOSTNAME` to the name the PCs use to reach the server.
 3. `docker compose up -d --build`
 4. `docker logs remoteject-server` shows the setup code and the fingerprint of the certificate.
 
-Then open your database in Remoteject and choose *File > Move to server ...*. Accounts, permissions and the change log come
+### Windows
+
+The server runs as a Windows service, for a single user or straight from a folder. All three packages come with the **Remoteject
+Server Manager**, so there is no need to edit configuration files.
+
+| | |
+| --- | --- |
+| ![Overview of the server manager](docs/screenshots/server.png) | ![Databases page of the server manager](docs/screenshots/server-databases.png) |
+| Overview: state, fingerprint and setup code | Every setting with its default and an explanation |
+
+- **Start, stop and restart** with one click, the state is always shown at the top.
+- **All settings** for network, certificate and databases. It points out wrong values before saving.
+- **Fingerprint and setup code** to compare and copy, you need both when you move your database.
+- **Log** on a page of its own, startup and errors separate from sign-ins and changes.
+- **Icon in the notification area** if you like: it tells whether the server is running and starts and stops it.
+
+1. Install `Remoteject-Server-<version>-windows-x64-system.msi`, the service starts by itself.
+2. Open *Remoteject Server Manager* in the Start menu and copy the setup code.
+
+### Moving your database
+
+Open your database in Remoteject and choose *File > Move to server ...*, the address is `https://<name of the server>:8444`. Accounts, permissions and the change log come
 along. Everything else, such as reverse proxies, updates and backups, is in [MANUAL-SERVER.txt](MANUAL-SERVER.txt).
 
 ## Updates

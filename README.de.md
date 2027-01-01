@@ -68,7 +68,9 @@ Bedienung, Konten und Datenablage beschreibt die [LIESMICH.txt](LIESMICH.txt).
 
 ## Der Server
 
-Nötig ist er nur, wenn mehrere Personen oder PCs eine Datenbank teilen. Mit Docker:
+Nötig ist er nur, wenn mehrere Personen oder PCs eine Datenbank teilen. Er läuft mit Docker oder unter Windows.
+
+### Docker
 
 1. `Remoteject-Server-<Version>-docker.zip` entpacken.
 2. In `docker-compose.yml` bei `REMOTEJECT_HOSTNAME` den Namen eintragen, unter dem die PCs den Server erreichen. Deutsche Meldungen
@@ -76,7 +78,28 @@ Nötig ist er nur, wenn mehrere Personen oder PCs eine Datenbank teilen. Mit Doc
 3. `docker compose up -d --build`
 4. `docker logs remoteject-server` zeigt den Einrichtungscode und den Fingerabdruck des Zertifikats.
 
-Danach die Datenbank in Remoteject öffnen und *Datei > Auf Server umziehen ...* wählen. Konten, Rechte und Änderungsprotokoll kommen
+### Windows
+
+Der Server läuft als Windows-Dienst, für einen einzelnen Benutzer oder direkt aus einem Ordner. Bei allen drei Paketen liegt die
+**Remoteject-Server-Verwaltung** bei, Einstellungsdateien muss man nicht von Hand bearbeiten.
+
+| | |
+| --- | --- |
+| ![Übersicht der Server-Verwaltung](docs/screenshots/server-de.png) | ![Seite Datenbanken der Server-Verwaltung](docs/screenshots/server-databases-de.png) |
+| Übersicht: Zustand, Fingerabdruck und Einrichtungscode | Jede Einstellung mit Vorgabe und Erklärung |
+
+- **Starten, stoppen, neu starten** mit einem Klick, der Zustand steht immer oben.
+- **Alle Einstellungen** für Netzwerk, Zertifikat und Datenbanken. Falsche Werte meldet sie vor dem Speichern.
+- **Fingerabdruck und Einrichtungscode** zum Vergleichen und Kopieren, beides braucht man beim Umziehen der Datenbank.
+- **Log** auf einer eigenen Seite, Start und Fehler getrennt von Anmeldungen und Änderungen.
+- **Symbol im Infobereich**, wenn gewünscht: zeigt, ob der Server läuft, und startet und stoppt ihn.
+
+1. `Remoteject-Server-<Version>-windows-x64-system.msi` installieren, der Dienst startet von selbst.
+2. Im Startmenü *Remoteject-Server-Verwaltung* öffnen und den Einrichtungscode kopieren.
+
+### Datenbank umziehen
+
+Die Datenbank in Remoteject öffnen und *Datei > Auf Server umziehen ...* wählen, die Adresse ist `https://<Name des Servers>:8444`. Konten, Rechte und Änderungsprotokoll kommen
 mit. Alles Weitere, etwa Reverse-Proxy, Updates und Sicherung, steht in [LIESMICH-SERVER.txt](LIESMICH-SERVER.txt).
 
 ## Updates
