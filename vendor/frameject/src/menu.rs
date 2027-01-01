@@ -5,24 +5,27 @@ use crate::icon::Icon;
 use egui::containers::menu::{is_in_menu, MenuButton, MenuConfig, SubMenuButton};
 use egui::{pos2, vec2, Align2, Color32, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
 
-/// Ein einziges Menü hinter drei Strichen, neben dem Programmsymbol. Für kleine Fenster, in die keine
+/// Ein einziges Menü hinter drei Strichen und dem Wort "Menü", neben dem Programmsymbol. Für kleine Fenster, in die keine
 /// Menüzeile passt.
 pub fn hamburger(ui: &mut Ui, add: impl FnOnce(&mut Ui)) -> egui::Response {
     hamburger_with(ui, &MenuConfig::find(ui), add)
 }
 
 fn hamburger_with(ui: &mut Ui, config: &MenuConfig, add: impl FnOnce(&mut Ui)) -> egui::Response {
-    let button = egui::Button::new("").min_size(vec2(28.0, 22.0));
+    let text = ui.painter().layout_no_wrap(t("Menü", "Menu").into(), egui::TextStyle::Button.resolve(ui.style()), ui.visuals().text_color());
+    // Striche von 7 bis 21, dann das Wort
+    let button = egui::Button::new("").min_size(vec2(27.0 + text.size().x + 7.0, 22.0));
     let (resp, _) = MenuButton::from_button(button).config(config.clone()).ui(ui, add);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::MenuItem, true, t("Menü", "Menu")));
     let ppp = ui.ctx().pixels_per_point();
     let line = (1.2 * ppp).round().max(1.0) / ppp;
     for dy in [-4.0, 0.0, 4.0] {
         // Auf ganze Pixel, sonst werden die Striche verschieden dick
-        let min = resp.rect.center() + vec2(-7.0, dy);
+        let min = resp.rect.left_center() + vec2(7.0, dy);
         let min = pos2((min.x * ppp).round() / ppp, (min.y * ppp).round() / ppp);
         ui.painter().rect_filled(Rect::from_min_size(min, vec2(14.0, line)), 0.0, ui.visuals().text_color());
     }
+    ui.painter().galley(resp.rect.left_center() + vec2(27.0, -text.size().y / 2.0), text, ui.visuals().text_color());
     resp
 }
 
@@ -261,14 +264,20 @@ mod tests {
         frame(vec![Event::PointerMoved(pos), button(true)]) | frame(vec![button(false)])
     }
 
-    /// Klick auf die drei Striche klappt das Menü auf.
+    /// Klick auf das Wort neben den drei Strichen klappt das Menü auf.
     #[test]
     fn hamburger_opens() {
         let ctx = egui::Context::default();
         let frame = |events: Vec<Event>| {
             let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(340.0, 300.0))), events, ..Default::default() };
             let (mut open, mut pos) = (false, Pos2::ZERO);
-            ctx.run_ui(input, |ui| pos = hamburger(ui, |_| open = true).rect.center()).textures_delta.clear();
+            let run = |ui: &mut Ui| {
+                let r = hamburger(ui, |_| open = true).rect;
+                assert!(r.width() > 50.0, "Platz für das Wort: {r}");
+                // Auch das Wort gehört zum Knopf
+                pos = r.right_center() - vec2(10.0, 0.0);
+            };
+            ctx.run_ui(input, run).textures_delta.clear();
             (open, pos)
         };
         frame(vec![]);

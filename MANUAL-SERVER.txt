@@ -73,7 +73,8 @@ There are three packages:
 - Remoteject-Server-<version>-windows-x64-portable.zip: unpack, open
   Remoteject-Server-Manager.exe and click "Start", or start
   remoteject-server.exe directly (console window). The data goes into the
-  subfolder "data" of the folder it is started from.
+  subfolder "data" next to it. If the folder you start the exe from by hand
+  already has one, that one is used.
 - ...-user.msi: installs without admin rights to
   %LOCALAPPDATA%\Programs\Remoteject-Server. You start it from the Start menu,
   either with the Remoteject Server Manager or as "Remoteject-Server" in a
@@ -340,8 +341,8 @@ administrator":
   Stop-Service RemotejectServer
   & "$env:ProgramFiles\Remoteject-Server\remoteject-server.exe" --otp-reset "$env:ProgramData\Remoteject-Server\data\my-database.rdpdb"
   Start-Service RemotejectServer
-Portable or with the user.msi: close the console window of the server, then
-run remoteject-server.exe --otp-reset with the file from the subfolder "data".
+Portable or with the user.msi: stop the server in the manager or close its console
+window, then run remoteject-server.exe --otp-reset with the file from the subfolder "data".
 At the next sign-in, Remoteject checks the code itself and sets up the check on
 the server again for the new key. Until then, the server checks no code for
 these accounts.

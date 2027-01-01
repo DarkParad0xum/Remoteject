@@ -552,6 +552,11 @@ fn shapes(g: Glyph, dark: bool) -> Option<Vec<Shape>> {
             v.push(Line(vec![(8.0, y(13.6)), (8.0, y(2.8))], 2.0, rgb(GREEN)));
             v.push(Line(vec![(3.9, y(6.8)), (8.0, y(2.7)), (12.1, y(6.8))], 2.0, rgb(GREEN)));
         }
+        Glyph::ArrowLeft | Glyph::ArrowRight => {
+            let x = |v: f32| if g == Glyph::ArrowLeft { v } else { 16.0 - v };
+            v.push(Line(vec![(x(13.6), 8.0), (x(2.8), 8.0)], 2.0, rgb(GREEN)));
+            v.push(Line(vec![(x(6.8), 3.9), (x(2.7), 8.0), (x(6.8), 12.1)], 2.0, rgb(GREEN)));
+        }
         Glyph::Palette => {
             for (i, col) in [RED, ORANGE, 0xffc943, GREEN, 0x14a89d, BLUE, 0x8b63e6, 0xe06aa8, STEEL].into_iter().enumerate() {
                 v.push(Fill(vec![round_rect(1.2 + (i % 3) as f32 * 4.8, 1.2 + (i / 3) as f32 * 4.8, 4.0, 4.0, 1.0)], rgb(col)));

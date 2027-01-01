@@ -3242,9 +3242,11 @@ fn documents(app: &mut App, ui: &mut Ui) {
     if is_session {
         let Some(Tab::Session { id }) = app.tabs.get(idx) else { return };
         let id = *id;
-        let r = content.shrink2(vec2(1.0, 1.0));
-        app.tab_rect = Some(r);
+        let mut r = content.shrink2(vec2(1.0, 1.0));
         ui.painter().rect_filled(content, 0.0, if pal.dark { Color32::from_rgb(0x10, 0x10, 0x12) } else { Color32::from_rgb(0x2b, 0x2b, 0x2b) });
+        // Die Adressleiste nimmt der Webseite oben Platz weg
+        r.min.y += crate::webbar::height(app, id);
+        app.tab_rect = Some(r);
         let detached = app.sessions.is_detached(id);
         #[cfg(windows)]
         let is_term = app.sessions.get(id).is_some_and(|s| s.term.is_some());
@@ -3269,6 +3271,10 @@ fn documents(app: &mut App, ui: &mut Ui) {
             }
         }
         ui.allocate_rect(content, Sense::hover());
+        #[cfg(windows)]
+        if r.top() > content.top() + 1.0 {
+            crate::webbar::show(app, ui, id, Rect::from_min_max(content.min, pos2(content.right(), r.top())));
+        }
         #[cfg(windows)]
         if is_term {
             term_content(app, ui, id, r);
@@ -3820,6 +3826,13 @@ fn session_tab_menu(app: &mut App, ui: &mut Ui, id: u64) {
             if is_web && mi(ui, Glyph::Refresh, t("Aktualisieren", "Reload")) {
                 if let Some(w) = app.sessions.get(id).and_then(|s| s.web.as_ref()) {
                     w.reload();
+                }
+            }
+            #[cfg(windows)]
+            if let Some(w) = app.sessions.get_mut(id).and_then(|s| s.web.as_mut()) {
+                let on = w.bar_shown();
+                if mi(ui, Glyph::Globe, if on { t("Adressleiste ausblenden", "Hide address bar") } else { crate::webbar::show_label() }) {
+                    w.show_bar(!on);
                 }
             }
             #[cfg(windows)]
@@ -6132,6 +6145,62 @@ mod tests {
         app.selected = Some(Node::Conn(id));
         frame_with_dialogs(&mut app, vec![key(egui::Key::F2, egui::Modifiers::NONE)]);
         assert!(app.rename.is_some(), "F2 nach dem Dialog");
+        drop(app);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Adressleiste einer Webseite: nur mit Haken, nimmt der Seite oben Platz weg, lässt sich im Tab umschalten.
+    /// Getipptes bleibt bei einer falschen Adresse stehen, Esc verwirft es.
+    #[cfg(windows)]
+    #[test]
+    fn web_address_bar() {
+        let (mut app, dir, _g) = app_in("webbar");
+        let mut c = crate::model::Connection::new(crate::model::ROOT_FOLDER, crate::model::Protocol::Web);
+        c.target = "https://portal.invalid/start".into();
+        let mut spec = app.build_spec(&c, None);
+        let id = app.sessions.start(spec.clone(), false).unwrap();
+        app.tabs.push(Tab::Session { id });
+        app.active_tab = app.tabs.len() - 1;
+        frame(&mut app, Vec::new());
+        let without = app.tab_rect.unwrap();
+        let copy = t("Adresse kopieren", "Copy address");
+        assert!(center_of(&mut app, copy).is_none(), "ab Werk aus");
+        let ProtoSettings::Web(w) = &mut spec.settings else { panic!() };
+        w.address_bar = true;
+        let id = app.sessions.start(spec, false).unwrap();
+        app.tabs.push(Tab::Session { id });
+        app.active_tab = app.tabs.len() - 1;
+        for _ in 0..2 {
+            frame(&mut app, Vec::new());
+        }
+        let with = app.tab_rect.unwrap();
+        assert!(with.top() > without.top() + 20.0 && with.bottom() == without.bottom() && with.width() == without.width(), "{without:?} {with:?}");
+        let field = center_of(&mut app, "https://portal.invalid/start").expect("Adresse");
+        assert!(field.y < with.top() && center_of(&mut app, copy).is_some_and(|p| p.y < with.top()));
+        // Ein Klick wählt alles, Tippen ersetzt die Adresse
+        click_at(&mut app, field);
+        let typed = |app: &App| app.sessions.get(id).unwrap().web.as_ref().unwrap().typed.clone();
+        frame(&mut app, vec![egui::Event::Text("javascript:alert(1)".into())]);
+        assert_eq!(typed(&app).as_deref(), Some("javascript:alert(1)"));
+        frame(&mut app, vec![enter()]);
+        assert!(app.status.contains("javascript:alert(1)"), "{}", app.status);
+        for _ in 0..2 {
+            frame(&mut app, Vec::new());
+        }
+        assert_eq!(typed(&app).as_deref(), Some("javascript:alert(1)"), "bleibt zum Verbessern stehen");
+        // Kurz in einem anderen Programm: das Getippte bleibt, auch danach
+        for focused in [false, false, true] {
+            let ctx = app.ctx.clone();
+            let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(1200.0, 800.0))), focused, events: vec![egui::Event::WindowFocused(focused)], ..Default::default() };
+            ctx.run_ui(raw, |ui| super::ui(&mut app, ui)).textures_delta.clear();
+            assert_eq!(typed(&app).as_deref(), Some("javascript:alert(1)"), "Fenster vorn: {focused}");
+        }
+        frame(&mut app, vec![key(egui::Key::Escape, egui::Modifiers::NONE)]);
+        assert_eq!(typed(&app), None);
+        assert!(center_of(&mut app, "https://portal.invalid/start").is_some(), "wieder die der Seite");
+        app.sessions.get_mut(id).unwrap().web.as_mut().unwrap().show_bar(false);
+        frame(&mut app, Vec::new());
+        assert_eq!(app.tab_rect.unwrap(), without, "im Tab ausgeblendet");
         drop(app);
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -72,8 +72,9 @@ STARTEN OHNE DOCKER (Windows)
 Drei Fassungen:
 - Remoteject-Server-<version>-windows-x64-portable.zip: entpacken,
   Remoteject-Server-Manager.exe öffnen und dort auf "Starten" klicken, oder
-  remoteject-server.exe direkt starten (Konsolenfenster). Die Daten landen im
-  Unterordner "data" des Ordners, aus dem gestartet wird.
+  remoteject-server.exe direkt starten (Konsolenfenster). Die Daten landen
+  daneben im Unterordner "data". Liegt schon einer in dem Ordner, aus dem man
+  die exe von Hand startet, nimmt sie diesen.
 - ...-user.msi: ohne Adminrechte nach
   %LOCALAPPDATA%\Programs\Remoteject-Server. Gestartet wird über das
   Startmenü, entweder mit der Remoteject-Server-Verwaltung oder als
@@ -336,8 +337,8 @@ ausführen":
   Stop-Service RemotejectServer
   & "$env:ProgramFiles\Remoteject-Server\remoteject-server.exe" --otp-reset "$env:ProgramData\Remoteject-Server\data\meine-datenbank.rdpdb"
   Start-Service RemotejectServer
-Portabel oder mit der user.msi: das Konsolenfenster des Servers schließen,
-dann remoteject-server.exe --otp-reset mit der Datei aus dem Unterordner "data".
+Portabel oder mit der user.msi: den Server in der Verwaltung stoppen oder sein
+Konsolenfenster schließen, dann remoteject-server.exe --otp-reset mit der Datei aus dem Unterordner "data".
 Bei der nächsten Anmeldung prüft Remoteject den Code selbst und richtet
 die Prüfung am Server für den neuen Schlüssel wieder ein. Bis dahin prüft der
 Server für diese Konten keinen Code.

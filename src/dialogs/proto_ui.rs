@@ -1603,6 +1603,12 @@ fn web_settings(ui: &mut Ui, s: &mut WebSettings, enabled: bool, id: &str) {
             w,
         );
         ui.add_space(4.0);
+        ui.add_enabled(s.display == 0, egui::Checkbox::new(&mut s.address_bar, crate::webbar::show_label()))
+            .on_hover_text(t(
+                "Über der Seite steht ihre Adresse, dazu Zurück, Vor und Aktualisieren. Im offenen Tab geht das auch mit Rechtsklick auf den Tab.",
+                "Shows the address above the page, with Back, Forward and Reload. In an open tab, right-clicking the tab does the same.",
+            ))
+            .on_disabled_hover_text(t("Der Standardbrowser hat seine eigene Adressleiste.", "The default browser has its own address bar."));
         ui.checkbox(&mut s.ignore_cert_errors, t("Zertifikatsfehler ignorieren", "Ignore certificate errors"))
             .on_hover_text(t("Seiten mit selbstsigniertem, abgelaufenem oder unpassendem Zertifikat ohne Warnung öffnen, etwa die Weboberfläche von Switches oder iLO.", "Open pages with a self-signed, expired or mismatching certificate without a warning, e.g. the web interface of switches or iLO."));
         ui.checkbox(&mut s.private_mode, t("In privater Sitzung starten", "Start in private session")).on_hover_text(t(

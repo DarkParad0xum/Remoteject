@@ -938,11 +938,13 @@ pub struct WebSettings {
     pub private_mode: bool,
     /// Beim Schließen Browser-Cache sowie Cookies und Seitendaten dieser Seite löschen
     pub clear_on_close: bool,
+    /// Adressleiste über der Seite im Tab
+    pub address_bar: bool,
 }
 
 impl Default for WebSettings {
     fn default() -> Self {
-        WebSettings { display: 0, popup: 0, ignore_cert_errors: false, private_mode: false, clear_on_close: false }
+        WebSettings { display: 0, popup: 0, ignore_cert_errors: false, private_mode: false, clear_on_close: false, address_bar: false }
     }
 }
 

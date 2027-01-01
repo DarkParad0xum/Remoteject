@@ -216,10 +216,10 @@ const OLD: &[(&str, &str, &str, bool)] = &[
     ("pro-medium", STANDARD_LIGHT, STANDARD_DARK, false),
     ("pro", "kiesel", "anthrazit", false),
     ("pro-light-gray", "beton", "schiefer", false),
-    ("graphite", "papier", "anthrazit", false),
-    ("studio", "papier", "anthrazit", false),
+    ("graphite", STANDARD_LIGHT, "anthrazit", false),
+    ("studio", STANDARD_LIGHT, "anthrazit", false),
     ("soft", "gletscher", "lavendel", false),
-    ("adwaita", "papier", "anthrazit", false),
+    ("adwaita", STANDARD_LIGHT, "anthrazit", false),
     ("breeze", "gletscher", "tiefsee", false),
     ("coral", "koralle", "glut", false),
     ("coral-medium", "koralle", "abendrot", false),
@@ -232,8 +232,8 @@ const OLD: &[(&str, &str, &str, bool)] = &[
     ("tokyo-night", "gletscher", "abendrot", false),
 ];
 
-/// Helle Themes bis 0.7 und was an ihre Stelle tritt.
-const GONE: &[(&str, &str)] = &[(CLASSIC, look::CLASSIC_LIGHT), ("lachs", "koralle")];
+/// Helle Themes, die es nicht mehr gibt, und was an ihre Stelle tritt.
+const GONE: &[(&str, &str)] = &[(CLASSIC, look::CLASSIC_LIGHT), ("lachs", "koralle"), ("papier", "eukalyptus")];
 
 /// Die Kennung, wenn es sie in dieser Reihe gibt.
 fn known(id: &str, dark: bool) -> Option<&'static str> {
@@ -602,7 +602,7 @@ mod tests {
         assert_eq!(looks(CLASSIC), (look::CLASSIC_LIGHT, CLASSIC));
         assert_eq!(looks("classic glut"), (look::CLASSIC_LIGHT, "glut"));
         assert_eq!(looks("lachs classic"), ("koralle", CLASSIC));
-        assert_eq!(looks("papier mitternacht"), ("papier", STANDARD_DARK));
+        assert_eq!(looks("papier mitternacht"), ("eukalyptus", STANDARD_DARK));
         // Vertauscht: ein dunkles Theme gilt nie als helles
         for s in ["", "gibt-es-nicht", "schiefer kiesel"] {
             assert_eq!(looks(s), (STANDARD_LIGHT, STANDARD_DARK), "{s}");

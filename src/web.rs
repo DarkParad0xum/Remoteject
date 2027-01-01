@@ -10,6 +10,7 @@ use crate::i18n::{t, tf};
 use crate::session::LaunchSpec;
 use crate::winutil::Hwnd;
 use raw_window_handle::{HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use wry::{dpi, Rect, WebContext, WebView, WebViewBuilder};
 
@@ -117,7 +118,7 @@ pub(crate) fn wake() {
     }
 }
 
-/// Neue Fenster, die eine Seite öffnen will: (URL, als neuen Tab?)
+/// Neue Tabs, die eine Seite öffnen will: (URL, mit Adressleiste wie der Tab der Seite?)
 pub static POPUPS: Mutex<Vec<(String, bool)>> = Mutex::new(Vec::new());
 
 /// Eine WebView2-Ansicht im Hauptfenster: Platz, Sichtbarkeit, Löcher für Menüs, Eingabesperre und
@@ -182,6 +183,12 @@ impl Pane {
     /// Adresse, die die Ansicht gerade zeigt
     pub fn url(&self) -> Option<String> {
         self.view.as_ref().and_then(|v| v.url().ok())
+    }
+
+    /// Die Ansicht selbst, für Aufrufe, die wry nicht kennt
+    fn core(&self) -> Option<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2> {
+        use wry::WebViewExtWindows;
+        self.view.as_ref().map(|v| v.webview())
     }
 
     pub fn script(&self, js: &str) {
@@ -273,6 +280,12 @@ pub struct WebTab {
     /// Zuletzt abgeholte, und ob in dieser Sitzung schon etwas eingefüllt wurde
     last_note: Option<FillNote>,
     filled: bool,
+    /// Adressleiste sichtbar; eine Seite, die einen neuen Tab öffnet, gibt es ihm mit
+    bar: Arc<AtomicBool>,
+    /// Was in der Adressleiste gerade getippt wird, `None`: sie zeigt die Adresse der Seite
+    pub typed: Option<String>,
+    /// Die Seite hat seit dem letzten Bild die Tasten bekommen
+    got_focus: Arc<AtomicBool>,
 }
 
 /// Was aus dem Einfüllen der Anmeldedaten wurde (IPC "fill:..." aus `login_script`).
@@ -317,8 +330,8 @@ impl FillNote {
 }
 
 impl WebTab {
-    pub fn pending(url: String) -> Self {
-        WebTab { note: Arc::default(), last_note: None, filled: false, url, pane: Pane::default(), same_tab: Arc::new(Mutex::new(Vec::new())), otp_requests: Arc::new(Mutex::new(0)), otp_hosts: Arc::default(), clear_on_close: false, cert_errors: false }
+    pub fn pending(url: String, bar: bool) -> Self {
+        WebTab { bar: Arc::new(AtomicBool::new(bar)), typed: None, got_focus: Arc::default(), note: Arc::default(), last_note: None, filled: false, url, pane: Pane::default(), same_tab: Arc::new(Mutex::new(Vec::new())), otp_requests: Arc::new(Mutex::new(0)), otp_hosts: Arc::default(), clear_on_close: false, cert_errors: false }
     }
 
     /// Erzeugt die WebView beim ersten Aufruf. `Ok(true)` = gerade erzeugt.
@@ -356,6 +369,7 @@ impl WebTab {
             _ => Default::default(),
         };
         let popup_mode = ws.popup;
+        let bar = self.bar.clone();
         self.clear_on_close = ws.clear_on_close && !ws.private_mode;
         self.cert_errors = ws.ignore_cert_errors;
         let mut builder = WebViewBuilder::new_with_web_context(&mut ctx);
@@ -374,7 +388,7 @@ impl WebTab {
                 1 => wry::NewWindowResponse::Deny,
                 3 => {
                     if let Ok(mut q) = POPUPS.lock() {
-                        q.push((url, true));
+                        q.push((url, bar.load(Ordering::Relaxed)));
                     }
                     wake();
                     wry::NewWindowResponse::Deny
@@ -420,6 +434,8 @@ impl WebTab {
         if basic {
             answer_basic_auth(&view, hosts, tls, spec.login()).map_err(|e| format!("WebView2 (Basic): {e}"))?;
         }
+        // Ohne diese Meldungen hinkt nur die Adressleiste nach, die Seite geht trotzdem
+        let _ = watch_address(&view, self.got_focus.clone());
         if ws.ignore_cert_errors || basic {
             let _ = view.load_url(&self.url);
         }
@@ -459,8 +475,114 @@ impl WebTab {
         Some(n)
     }
 
+    /// Über WebView2 statt über die Seite: geht auch, wenn sie nicht geladen wurde
     pub fn reload(&self) {
-        self.pane.script("location.reload()");
+        if let Some(v) = &self.pane.view {
+            let _ = v.reload();
+        }
+    }
+
+    pub fn bar_shown(&self) -> bool {
+        self.bar.load(Ordering::Relaxed)
+    }
+
+    pub fn show_bar(&mut self, on: bool) {
+        self.bar.store(on, Ordering::Relaxed);
+        self.typed = None;
+    }
+
+    /// Adresse für die Adressleiste. Bevor die erste Seite lädt, die der Verbindung.
+    pub fn address(&self) -> String {
+        let now = self.pane.url().filter(|u| !u.is_empty() && u != "about:blank");
+        without_login(now.as_deref().unwrap_or(&self.url))
+    }
+
+    /// Hat die Seite seit dem letzten Aufruf die Tasten bekommen?
+    pub fn take_got_focus(&self) -> bool {
+        self.got_focus.swap(false, Ordering::Relaxed)
+    }
+
+    /// Adresse aus der Adressleiste öffnen, nur im Tab: die Verbindung bleibt, wie sie ist.
+    pub fn open(&self, typed: &str) -> Result<(), String> {
+        let bad = || tf("Keine Webadresse (http oder https): {}", "Not a web address (http or https): {}", &[typed.trim()]);
+        let url = typed_url(typed, &self.address()).ok_or_else(bad)?;
+        let v = self.pane.view.as_ref().ok_or_else(|| t("Die Seite ist noch nicht bereit.", "The page is not ready yet.").to_string())?;
+        v.load_url(&url).map_err(|_| bad())
+    }
+
+    /// Geht es zurück, geht es vor?
+    pub fn history(&self) -> (bool, bool) {
+        let Some(c) = self.pane.core() else { return (false, false) };
+        let (mut back, mut forward) = Default::default();
+        // SAFETY: die Ansicht lebt, beide Aufrufe schreiben nur den Wahrheitswert
+        unsafe {
+            let _ = c.CanGoBack(&mut back);
+            let _ = c.CanGoForward(&mut forward);
+        }
+        (back.as_bool(), forward.as_bool())
+    }
+
+    pub fn go(&self, forward: bool) {
+        if let Some(c) = self.pane.core() {
+            // SAFETY: die Ansicht lebt; ohne Seite in dieser Richtung geschieht nichts
+            let _ = unsafe { if forward { c.GoForward() } else { c.GoBack() } };
+        }
+    }
+}
+
+/// Weckt die Oberfläche, wenn sich Adresse oder Verlauf ändern, und merkt, wenn die Seite die Tasten bekommt.
+fn watch_address(view: &WebView, got_focus: Arc<AtomicBool>) -> Result<(), String> {
+    use webview2_com::{FocusChangedEventHandler, HistoryChangedEventHandler, SourceChangedEventHandler};
+    use wry::WebViewExtWindows;
+    let source = SourceChangedEventHandler::create(Box::new(|_, _| {
+        wake();
+        Ok(())
+    }));
+    let history = HistoryChangedEventHandler::create(Box::new(|_, _| {
+        wake();
+        Ok(())
+    }));
+    let focus = FocusChangedEventHandler::create(Box::new(move |_, _| {
+        got_focus.store(true, Ordering::Relaxed);
+        wake();
+        Ok(())
+    }));
+    let mut token = 0i64;
+    // SAFETY: Ansicht und Controller leben, WebView2 hält die Handler referenzgezählt
+    unsafe {
+        view.webview().add_SourceChanged(&source, &mut token).map_err(|e| e.to_string())?;
+        view.webview().add_HistoryChanged(&history, &mut token).map_err(|e| e.to_string())?;
+        view.controller().add_GotFocus(&focus, &mut token).map_err(|e| e.to_string())
+    }
+}
+
+/// Getippte Adresse als http- oder https-Adresse, sonst `None`. Andere Arten nie: mit "javascript:" läse
+/// ein Leser das eingefüllte Kennwort aus der Seite, "file:" zeigte Dateien dieses PCs. Ohne Angabe gilt auf
+/// demselben Host die Art der offenen Seite `current`, sonst http wie bei einer Verbindung.
+fn typed_url(typed: &str, current: &str) -> Option<String> {
+    let s = typed.trim();
+    let scheme = s.split_once("://").map(|(x, _)| x).filter(|x| !x.contains(['/', '?', '#']));
+    let url = match scheme {
+        Some(_) => s.to_string(),
+        None if s.parse::<std::net::Ipv6Addr>().is_ok() => format!("http://[{s}]"),
+        None if is_https(current) && ascii_host(s) == ascii_host(current) => format!("https://{s}"),
+        None => format!("http://{s}"),
+    };
+    let (_, rest) = url.split_once("://").filter(|_| crate::session::is_web_url(&url))?;
+    let server = rest.split(['/', '?', '#']).next()?;
+    let port = server.rsplit_once('@').map_or(server, |(_, h)| h);
+    let port = port.rsplit_once(']').map_or(port, |(_, p)| p).split_once(':').map(|(_, p)| p);
+    let port_ok = port.is_none_or(|p| p.is_empty() || p.parse::<u16>().is_ok());
+    (port_ok && !host_of(&url).is_empty() && !server.contains(char::is_whitespace)).then_some(url)
+}
+
+/// Adresse ohne Anmeldung darin ("http://benutzer:kennwort@host/"), die gehört nicht auf den Bildschirm.
+fn without_login(url: &str) -> String {
+    let Some((scheme, rest)) = url.split_once("://") else { return url.into() };
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    match rest[..end].rfind('@') {
+        Some(at) => format!("{scheme}://{}", &rest[at + 1..]),
+        None => url.into(),
     }
 }
 
@@ -993,6 +1115,11 @@ mod tests {
     /// `done` zufrieden ist.
     /// Rückmeldungen zum Einfüllen stehen als "note: ..." darunter.
     fn live(page: &'static str, extra: crate::model::CredentialExtra, done: impl Fn(&[String]) -> bool) -> Vec<String> {
+        live_with(page, extra, |_, seen| done(seen))
+    }
+
+    /// Wie `live`, `done` bekommt dazu den Tab.
+    fn live_with(page: &'static str, extra: crate::model::CredentialExtra, mut done: impl FnMut(&super::WebTab, &[String]) -> bool) -> Vec<String> {
         use std::io::{Read, Write};
         use windows_sys::Win32::UI::WindowsAndMessaging::*;
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -1028,10 +1155,10 @@ mod tests {
         // SAFETY: nullterminierte Texte, Systemklasse; das Fenster wird unten zerstört
         let h = unsafe { CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, class.as_ptr(), title.as_ptr(), WS_POPUP | WS_CLIPCHILDREN, -30000, -30000, 900, 620, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null()) };
         unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
-        let mut tab = super::WebTab::pending(format!("http://127.0.0.1:{port}/"));
+        let mut tab = super::WebTab::pending(format!("http://127.0.0.1:{port}/"), false);
         let mut seen = Vec::new();
         let end = std::time::Instant::now() + std::time::Duration::from_secs(40);
-        while !done(&seen) && std::time::Instant::now() < end {
+        while !done(&tab, &seen) && std::time::Instant::now() < end {
             tab.ensure(h as _, &spec).expect("Ansicht");
             tab.pane.place((0, 0, 900, 620), true);
             seen.extend(rx.try_iter());
@@ -1086,6 +1213,40 @@ mod tests {
         assert_eq!(notes("<p>angemeldet</p>"), ["note: NotFound { asked: false }"]);
     }
 
+    /// Adressleiste: öffnet Getipptes, geht zurück und vor und folgt der Seite auch ohne neues Laden (`pushState`).
+    #[test]
+    #[ignore]
+    fn live_address_bar() {
+        const PAGE: &str = "<script>if(location.pathname==='/drei')setTimeout(function(){history.pushState(0,'','/eigen')},50)</script>";
+        // Schritt: Pfad, geht zurück, geht vor
+        const STEPS: [(&str, bool, bool); 5] = [("", false, false), ("zwei", true, false), ("", false, true), ("zwei", true, false), ("eigen", true, false)];
+        let (mut step, mut last) = (0, String::new());
+        let (start, mut since) = (std::time::Instant::now(), std::time::Instant::now());
+        live_with(PAGE, Default::default(), |tab, _| {
+            let (a, (back, forward)) = (tab.address(), tab.history());
+            let (server, path) = a.trim_start_matches("http://").split_once('/').unwrap();
+            last = format!("Schritt {step}: {path} {back} {forward}");
+            // Kurz stehen lassen: WebView2 meldet die Adresse, bevor die Seite fertig ist
+            if !tab.pane.exists() || (path, back, forward) != STEPS[step] {
+                since = std::time::Instant::now();
+            } else if since.elapsed().as_millis() > 400 {
+                match step {
+                    0 => {
+                        assert!(tab.open("javascript:document.title='x'").is_err());
+                        tab.open(&format!("{server}/zwei")).unwrap();
+                    }
+                    1 => tab.go(false),
+                    2 => tab.go(true),
+                    3 => tab.open(&format!("{server}/drei")).unwrap(),
+                    _ => return true,
+                }
+                step += 1;
+            }
+            start.elapsed().as_secs() > 15
+        });
+        assert_eq!(last, "Schritt 4: eigen true false");
+    }
+
     /// Rückmeldung zum Einfüllen: nur feste Wörter, der Host kommt nie aus der Nachricht.
     #[test]
     fn fill_notes() {
@@ -1099,7 +1260,7 @@ mod tests {
         }
         assert!(OtherHost("login.test".into()).message().1.contains("login.test"));
 
-        let mut tab = super::WebTab::pending("https://a.test".into());
+        let mut tab = super::WebTab::pending("https://a.test".into(), false);
         let mut say = |n: &FillNote| {
             *tab.note.lock().unwrap() = Some(n.clone());
             tab.take_note()
@@ -1109,6 +1270,36 @@ mod tests {
         assert!(say(&full).is_some() && say(&none).is_none(), "nach der Anmeldung ist kein Feld normal");
         assert!(say(&full).is_some(), "erneut eingefüllt");
         assert!(say(&NotFound { asked: true }).is_some() && say(&NotFound { asked: true }).is_some(), "auf Knopfdruck immer eine Antwort");
+    }
+
+    /// Adressleiste: nur http und https, nichts, was in der offenen Seite liefe oder Dateien zeigte
+    #[test]
+    fn typed_addresses() {
+        let on = |typed: &str| super::typed_url(typed, "https://portal.example.com:8443/start");
+        for (typed, url) in [
+            (" https://a.test/x?y=1#z ", "https://a.test/x?y=1#z"),
+            ("HTTP://a.test", "HTTP://a.test"),
+            ("switch01", "http://switch01"),
+            ("10.0.0.5:8080/login", "http://10.0.0.5:8080/login"),
+            ("fe80::1", "http://[fe80::1]"),
+            ("[fe80::1]:8443/x", "http://[fe80::1]:8443/x"),
+            ("a.test/go?to=https://b.test", "http://a.test/go?to=https://b.test"),
+            ("Portal.example.com/admin", "https://Portal.example.com/admin"),
+            ("bücher.example", "http://bücher.example"),
+        ] {
+            assert_eq!(on(typed).as_deref(), Some(url), "{typed}");
+        }
+        for bad in ["", "  ", "javascript:alert(1)", "JavaScript://%0aalert(1)", "view-source:https://a.test", "file:///C:/Windows", "C:\\Windows", "data:text/html,x", "about:blank", "edge://settings", "http://", "https:///x", "zwei worte", "a.test:99999"] {
+            assert_eq!(on(bad), None, "{bad}");
+        }
+        assert_eq!(super::typed_url("switch01/x", "http://switch01/"), Some("http://switch01/x".into()));
+    }
+
+    #[test]
+    fn address_without_login() {
+        assert_eq!(super::without_login("http://u:p@host:81/a@b"), "http://host:81/a@b");
+        assert_eq!(super::without_login("https://host/?m=a@b.test"), "https://host/?m=a@b.test");
+        assert_eq!(super::WebTab::pending("http://u:geheim@host/".into(), true).address(), "http://host/");
     }
 
     #[test]

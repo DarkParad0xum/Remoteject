@@ -211,6 +211,11 @@ confirmed once: SSH keys are then stored in the known_hosts of the Windows user,
 databases.json. The ssh configuration (aliases, jump hosts) does not apply here. FTP without TLS
 and WebDAV without HTTPS send password and files across the network in the clear.
 
+Web pages: an address bar can be shown above the page in the tab, with Back, Forward, Reload and
+Copy. Turn it on in the settings of the connection with the check box "Show address bar", in an open
+tab at any time by right-clicking the tab. Type another address and press Enter to open it, the saved
+connection stays as it is. Only http and https are accepted.
+
 VNC: new connections use the built-in viewer (noVNC) in the tab, no other program is needed.
 TightVNC and UltraVNC can still be selected under "VNC application", existing connections keep
 their viewer. Without a setting of its own, a connection uses TightVNC if its path is set under

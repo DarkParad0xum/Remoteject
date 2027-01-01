@@ -497,7 +497,7 @@ fn basic_sign_in_stays_on_its_host() {
         let mut spec = super::tests::spec(VncSettings::default());
         (spec.protocol, spec.settings) = (crate::model::Protocol::Web, crate::model::ProtoSettings::Web(crate::model::WebSettings { private_mode: true, ..Default::default() }));
         (spec.username, spec.password, spec.cred_extra.web_auth_mode) = ("anna".into(), "geheim".into(), 1);
-        let mut tab = crate::web::WebTab::pending(format!("http://127.0.0.1:{port}/"));
+        let mut tab = crate::web::WebTab::pending(format!("http://127.0.0.1:{port}/"), false);
         assert!(tab.ensure(win.0 as Hwnd, &spec).unwrap());
         tab.pane.place(win.client(), true);
         let end = Instant::now() + Duration::from_secs(20);

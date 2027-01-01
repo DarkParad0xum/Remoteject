@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.2 (01.01.2027)
+
+- **New: address bar for web pages.** The address can be shown above a web page in the tab, with Back, Forward, Reload and Copy.
+  You can type another address, only http and https are accepted. Turn it on with the check box "Show address bar" in the settings of
+  the connection, in an open tab at any time by right-clicking the tab.
+- "Reload" in the context menu of a web tab now also works if the page could not be loaded.
+- **New:** with a single menu button, the word "Menu" is next to the three lines in the title bar.
+- **Changed:** the green theme *Eukalyptus* replaces the light theme *Papier*. Whoever used Papier gets Eukalyptus,
+  in the Server Manager as well.
+- Server manual: resetting OTP in the server manager, and the data folder next to the exe.
+
 ## 2.1.1 (01.01.2027)
 
 - **New: Remoteject Server Manager for Windows.** A program of its own changes the settings of the server, starts and stops it and

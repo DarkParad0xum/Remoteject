@@ -1,6 +1,6 @@
 [package]
 name = "frameject"
-version = "0.9.9"
+version = "0.9.10"
 edition = "2021"
 publish = false
 description = "Gemeinsames Grundgerüst für egui-Programme unter Windows: Fenster, Titelleiste, Themes, Schrift, Symbole, Dialoge"

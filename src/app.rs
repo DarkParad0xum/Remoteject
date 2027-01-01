@@ -4432,6 +4432,21 @@ impl App {
         self.connect(&c.id, Some(cred));
     }
 
+    /// Bildschirmfoto (`REMOTEJECT_DIALOG=weblive`): Webseite unter `REMOTEJECT_WEB_URL` mit Adressleiste.
+    #[cfg(windows)]
+    pub fn demo_web_live(&mut self) {
+        let Some(url) = std::env::var("REMOTEJECT_WEB_URL").ok().filter(|_| self.demo.is_some()) else { return };
+        let mut p = SettingProfile::new(Protocol::Web, false);
+        p.data = ProtoSettings::Web(WebSettings { address_bar: true, private_mode: true, ..Default::default() });
+        let mut c = Connection::new(ROOT_FOLDER, Protocol::Web);
+        c.name = "Intranet".into();
+        c.target = url;
+        c.setting = Some(p.id.clone());
+        self.save_profile(p);
+        self.save_conn(c.clone());
+        self.connect(&c.id, None);
+    }
+
     /// Verbindung öffnen. `cred` = "Verbinden mit" andere Anmeldedaten.
     /// Verbindung vom Programmaufruf (Desktopverknüpfung, Sprungliste, .rdpm) starten. Gibt es sie in
     /// der offenen Datenbank nicht, sagt eine Meldung warum, statt dass nichts passiert.
@@ -4925,12 +4940,15 @@ impl App {
         #[cfg(windows)]
         {
             let pops: Vec<(String, bool)> = crate::web::POPUPS.lock().map(|mut q| q.drain(..).collect()).unwrap_or_default();
-            for (url, _) in pops.into_iter().filter(|(url, _)| crate::session::is_web_url(url)) {
+            for (url, bar) in pops.into_iter().filter(|(url, _)| crate::session::is_web_url(url)) {
                 let mut c = Connection::new(ROOT_FOLDER, Protocol::Web);
                 c.id = format!("WEB-{}", new_id());
                 c.name = url.clone();
                 c.target = url;
-                let spec = self.popup_spec(&c);
+                let mut spec = self.popup_spec(&c);
+                if let ProtoSettings::Web(w) = &mut spec.settings {
+                    w.address_bar = bar;
+                }
                 if let Ok(id) = self.sessions.start(spec, false) {
                     self.tabs.push(Tab::Session { id });
                     self.active_tab = self.tabs.len() - 1;

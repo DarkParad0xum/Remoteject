@@ -1,6 +1,6 @@
 //! Bunte Symbole für Menüs, Knöpfe, Werkzeugleisten und Fenster: flache Flächen im 16er-Raster,
 //! einmal je Pixelgröße geglättet gerechnet und als Textur gemerkt. Gemeinsamer Zeichensatz mit
-//! dem RDP-Manager, die Zeichenbefehle von egui könnten keine nicht konvexen Flächen.
+//! Remoteject, die Zeichenbefehle von egui könnten keine nicht konvexen Flächen.
 
 use egui::{Color32, ColorImage, Painter, Rect, TextureHandle};
 use std::collections::HashMap;

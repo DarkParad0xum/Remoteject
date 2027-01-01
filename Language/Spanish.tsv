@@ -375,6 +375,7 @@ Copied	Copiado
 Copy	Copiar
 Copy ID	Copiar ID
 Copy OTP code	Copiar código OTP
+Copy address	Copiar dirección
 Copy fingerprint	Copiar huella digital
 Copy host name	Copiar nombre del equipo
 Copy path	Copiar ruta
@@ -693,6 +694,7 @@ Form	Formulario
 Form - element ID	Formulario - ID de elemento
 Form based	Basada en formularios
 Format: width x height, e.g. 1280x1024	Formato: ancho x alto, p. ej. 1280x1024
+Forward	Adelante
 From	Desde
 Full colors	Todos los colores
 Full screen	Pantalla completa
@@ -719,6 +721,7 @@ Hash chain (SHA-256) with an Ed25519 signature per user	Cadena de hash (SHA-256)
 Health	Integridad
 Help	Ayuda
 Hide	Ocultar
+Hide address bar	Ocultar barra de direcciones
 Hide mouse pointer when typing	Ocultar el puntero del ratón al escribir
 Hide password	Ocultar contraseña
 Home and End keys	Teclas Inicio y Fin
@@ -1622,6 +1625,7 @@ Show	Mostrar
 Show OTP	Mostrar OTP
 Show Windows systems only	Mostrar solo sistemas Windows
 Show active connection in title	Mostrar la conexión activa en el título
+Show address bar	Mostrar barra de direcciones
 Show connection target	Mostrar destino de la conexión
 Show connections	Mostrar conexiones
 Show hidden files	Mostrar archivos ocultos
@@ -1639,6 +1643,7 @@ Show sessions	Mostrar sesiones
 Show the current OTP code of the selected connection	Mostrar el código OTP actual de la conexión seleccionada
 Show toolbar	Mostrar barra de herramientas
 Show window contents while dragging	Mostrar el contenido de la ventana al arrastrar
+Shows the address above the page, with Back, Forward and Reload. In an open tab, right-clicking the tab does the same.	Muestra la dirección encima de la página, con Atrás, Adelante y Actualizar. En una pestaña abierta también se puede con un clic derecho en la pestaña.
 Shows what has been deleted or changed since an earlier state and brings back single entries from it. Everything else stays as it is.	Muestra lo que se ha eliminado o modificado desde un estado anterior y recupera entradas concretas. Todo lo demás se queda como está.
 Shows which folders the account sees and may edit.	Muestra qué carpetas ve la cuenta y cuáles puede editar.
 Shut down	Apagar
@@ -1889,6 +1894,7 @@ The database was changed in the meantime. Please reload.	Entretanto, la base de 
 The database was changed in the meantime. The new state is loaded, please make the change again.	Entretanto, la base de datos ha cambiado. Se ha cargado el nuevo estado; vuelva a hacer el cambio.
 The database {} does not exist on this server.	La base de datos {} no existe en este servidor.
 The database {} no longer exists on the server. The copy on this PC stays open read-only.	La base de datos {} ya no existe en el servidor. La copia de este equipo sigue abierta en modo de solo lectura.
+The default browser has its own address bar.	El navegador predeterminado tiene su propia barra de direcciones.
 The devices then appear as a section of their own in the connection tree (View > RustDesk). The token only needs address book permission: Read-only, for the device list also devices: Read-only. Adding devices to an address book needs Read and write there. Only your account can see it.	Los dispositivos aparecen entonces como sección propia en el árbol de conexiones (Ver > RustDesk). El token solo necesita el permiso de libreta de direcciones: Read-only y, para la lista de dispositivos, además dispositivos: Read-only. Para añadir dispositivos a una libreta de direcciones se necesita allí Read and write. Solo su cuenta puede verlo.
 The display name is missing.	Falta el nombre para mostrar.
 The domain controller {} you entered does not answer (port 389). Is the name or IP correct, and is the connection to the company network (VPN) up?	El controlador de dominio {} que ha introducido no responde (puerto 389). ¿Es correcto el nombre o la IP y está activa la conexión con la red de la empresa (VPN)?
@@ -1990,6 +1996,7 @@ The new user has not been created yet.	El nuevo usuario aún no se ha creado.
 The open database is on a Remoteject server, so updates come from there. The address here applies to databases without a server and as long as the server does not provide updates yet.	La base de datos abierta está en un servidor Remoteject, por lo que las actualizaciones proceden de allí. La dirección indicada aquí se aplica a las bases de datos sin servidor y mientras el servidor aún no proporcione actualizaciones.
 The own command line of this connection contains a password (-pw), so it does not start for readers.	La línea de comandos propia de esta conexión contiene una contraseña (-pw), por lo que no se inicia para los lectores.
 The page did not respond (unreachable, certificate or blocked).	La página no ha respondido (no accesible, certificado o bloqueada).
+The page is not ready yet.	La página aún no está lista.
 The password comes from the credentials.	La contraseña procede de las credenciales.
 The password follows when signing in.	La contraseña se pide al iniciar sesión.
 The password is wrong.	La contraseña es incorrecta.

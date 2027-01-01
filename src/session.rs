@@ -1258,7 +1258,8 @@ impl Sessions {
         if let Some(url) = l.web_url {
             #[cfg(windows)]
             {
-                s.web = Some(crate::web::WebTab::pending(url));
+                let bar = matches!(&s.spec.settings, ProtoSettings::Web(w) if w.address_bar);
+                s.web = Some(crate::web::WebTab::pending(url, bar));
             }
             #[cfg(not(windows))]
             {

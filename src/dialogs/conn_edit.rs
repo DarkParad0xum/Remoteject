@@ -98,7 +98,7 @@ pub fn demo_web_cred(app: &mut App) {
     d.own_cred.username = "admin".into();
     d.own_cred.extra.web_auth_mode = 2;
     d.own_cred.extra.web_fill_delay_ms = 1500;
-    d.tab = 2;
+    d.tab = std::env::var("REMOTEJECT_CONNEDIT_TAB").ok().and_then(|v| v.parse().ok()).unwrap_or(2);
     // REMOTEJECT_DETECT_URL: Erkennung gegen diese Seite gleich starten, das Foto wartet auf ihr Ergebnis
     #[cfg(windows)]
     if let Ok(url) = std::env::var("REMOTEJECT_DETECT_URL") {

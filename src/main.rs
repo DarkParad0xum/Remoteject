@@ -63,6 +63,7 @@ mod update;
 mod vnc;
 #[cfg(windows)]
 mod web;
+mod webbar;
 mod winutil;
 mod wts;
 
@@ -199,6 +200,8 @@ impl Main {
                     Ok(w @ ("vncfingerprint" | "vncchanged" | "vncunverified" | "vnclogin" | "vncopenlogin" | "vncsshkey" | "vncsshlogin")) => dialogs::vnc::demo(app, w),
                     #[cfg(windows)]
                     Ok("vnclive") => app.demo_vnc_live(),
+                    #[cfg(windows)]
+                    Ok("weblive") => app.demo_web_live(),
                     Ok("vncsettings") => dialogs::conn_edit::demo_vnc(app),
                     Ok("movetoserver") => dialogs::server::open_move(app),
                     Ok("update") => dialogs::update::demo(app),
@@ -597,11 +600,14 @@ fn handle_screenshot(app: &mut App, ctx: &egui::Context) {
     if crate::web::detect_busy() {
         return;
     }
-    // Laufende VNC-Sitzung (REMOTEJECT_DIALOG=vnclive): egui kennt nur sein eigenes Bild, nicht das von
-    // WebView2. Hier also das Fenster, eine Sekunde nachdem die Verbindung steht
+    // Laufende VNC-Sitzung oder Webseite (REMOTEJECT_DIALOG=vnclive|weblive): egui kennt nur sein eigenes
+    // Bild, nicht das von WebView2. Hier also das Fenster, kurz nachdem die Verbindung steht
     #[cfg(windows)]
-    if let Some(s) = app.sessions.list.iter().find(|s| s.vnc.is_some()) {
-        if !app.quit_confirmed && s.connected_at.is_some_and(|t| t.elapsed().as_secs() >= 1) {
+    if let Some(s) = app.sessions.list.iter().find(|s| s.vnc.is_some() || s.web.is_some()) {
+        // Eine Webseite gilt als verbunden, sobald ihre Ansicht da ist, geladen ist sie erst danach
+        // `REMOTEJECT_SHOT_WAIT`: länger offen lassen, zum Ausprobieren mit der Maus
+        let wait = std::env::var("REMOTEJECT_SHOT_WAIT").ok().and_then(|w| w.parse().ok()).unwrap_or(if s.web.is_some() { 4 } else { 1 });
+        if !app.quit_confirmed && s.connected_at.is_some_and(|t| t.elapsed().as_secs() >= wait) {
             if let Some((w, h, buf)) = app.host_hwnd.and_then(winutil::capture) {
                 match image::save_buffer(&job.path, &buf, w, h, image::ColorType::Rgba8) {
                     Ok(()) => eprintln!("Screenshot gespeichert: {}", job.path.display()),
@@ -612,7 +618,7 @@ fn handle_screenshot(app: &mut App, ctx: &egui::Context) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
         // Kommt keine Verbindung zustande, unten das Bild der Oberfläche samt Meldung
-        if app.frame_no <= 1500 {
+        if s.connected_at.is_some() || app.frame_no <= 1500 {
             return;
         }
     }

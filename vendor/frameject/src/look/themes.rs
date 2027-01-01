@@ -106,7 +106,7 @@ pub static THEMES: &[Theme] = &[
     Theme { id: "kiesel", name: "Kiesel", tokens: super::LIGHT },
     Theme { id: super::CLASSIC_LIGHT, name: "Klassisch", tokens: light(Tones { chrome: 0xdae1ea, surface: 0xffffff, text: 0x18212c, accent: 0xf09a2c, select: 38, link: 0x1b4f92, danger: 0xa82622 }) },
     Theme { id: "stahlblau", name: "Stahlblau", tokens: light(Tones { chrome: 0xc9d5e4, surface: 0xffffff, text: 0x14212f, accent: 0x2f74c4, select: 30, link: 0x174a8c, danger: 0xa02622 }) },
-    Theme { id: "papier", name: "Papier", tokens: light(Tones { chrome: 0xf4eedf, surface: 0xfffdf5, text: 0x2b2a22, accent: 0x4d8a57, select: 28, link: 0x2c6238, danger: 0xa8322a }) },
+    Theme { id: "eukalyptus", name: "Eukalyptus", tokens: light(Tones { chrome: 0xc3dad0, surface: 0xe3f0eb, text: 0x111e1a, accent: 0x2b927a, select: 32, link: 0x125a49, danger: 0xa02622 }) },
     Theme { id: "beton", name: "Beton", tokens: light(Tones { chrome: 0xb9bbbc, surface: 0xd8dadb, text: 0x101214, accent: 0x2d74c6, select: 30, link: 0x0b4390, danger: 0x8a2a2c }) },
     Theme { id: "gletscher", name: "Gletscher", tokens: light(Tones { chrome: 0xe1ebf2, surface: 0xf4fafd, text: 0x1d262c, accent: 0x2b9fd4, select: 26, link: 0x17608a, danger: 0x9c3f48 }) },
     Theme { id: "koralle", name: "Koralle", tokens: light(Tones { chrome: 0xd1d7e0, surface: 0xe8ecf2, text: 0x1a1f28, accent: 0xd44b35, select: 28, link: 0x9f3522, danger: 0x9e2e3a }) },

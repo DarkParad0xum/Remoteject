@@ -236,6 +236,11 @@ selbst. Angemeldet wird mit Schlüsseldatei (OpenSSH-Format, kein .ppk), Agent o
 gelten known_hosts und ssh-Konfiguration des Windows-Benutzers. Nötig ist ssh.exe ab Version 8.7
 (OpenSSH-Client, optionales Feature von Windows).
 
+Webseiten: Über der Seite im Tab kann eine Adressleiste stehen, mit Zurück, Vor, Aktualisieren und
+Kopieren. Einschalten in den Einstellungen der Verbindung mit dem Haken "Adressleiste anzeigen", im
+offenen Tab jederzeit mit Rechtsklick auf den Tab. Eine andere Adresse eintippen und Enter öffnet sie,
+die gespeicherte Verbindung bleibt dabei, wie sie ist. Angenommen werden nur http und https.
+
 Mitgeliefert wird nur die exe, dazu diese Datei, SICHERHEIT.txt, CHANGELOG.md und die Lizenzen
 (LICENSES.txt). PuTTY (nur noch für Verbindungen, die es brauchen) nimmt
 das Programm aus den Einstellungen, neben Remoteject.exe oder aus dem PATH, ohne PuTTY gehen

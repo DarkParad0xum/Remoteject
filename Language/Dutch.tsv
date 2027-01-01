@@ -375,6 +375,7 @@ Copied	Gekopieerd
 Copy	Kopiëren
 Copy ID	Id kopiëren
 Copy OTP code	OTP-code kopiëren
+Copy address	Adres kopiëren
 Copy fingerprint	Vingerafdruk kopiëren
 Copy host name	Hostnaam kopiëren
 Copy path	Pad kopiëren
@@ -693,6 +694,7 @@ Form	Formulier
 Form - element ID	Formulier - element-id
 Form based	Op basis van formulier
 Format: width x height, e.g. 1280x1024	Indeling: breedte x hoogte, bijv. 1280x1024
+Forward	Vooruit
 From	Van
 Full colors	Alle kleuren
 Full screen	Volledig scherm
@@ -719,6 +721,7 @@ Hash chain (SHA-256) with an Ed25519 signature per user	Hash-keten (SHA-256) met
 Health	Integriteit
 Help	Help
 Hide	Verbergen
+Hide address bar	Adresbalk verbergen
 Hide mouse pointer when typing	Muisaanwijzer verbergen tijdens typen
 Hide password	Wachtwoord verbergen
 Home and End keys	Home- en End-toetsen
@@ -1622,6 +1625,7 @@ Show	Tonen
 Show OTP	OTP tonen
 Show Windows systems only	Alleen Windows-systemen tonen
 Show active connection in title	Actieve verbinding in titel tonen
+Show address bar	Adresbalk weergeven
 Show connection target	Verbindingsdoel tonen
 Show connections	Verbindingen tonen
 Show hidden files	Verborgen bestanden tonen
@@ -1639,6 +1643,7 @@ Show sessions	Sessies tonen
 Show the current OTP code of the selected connection	De huidige OTP-code van de geselecteerde verbinding tonen
 Show toolbar	Werkbalk tonen
 Show window contents while dragging	Vensterinhoud tonen tijdens slepen
+Shows the address above the page, with Back, Forward and Reload. In an open tab, right-clicking the tab does the same.	Toont het adres boven de pagina, met Terug, Vooruit en Opnieuw laden. In een geopend tabblad kan dat ook met een rechtermuisklik op het tabblad.
 Shows what has been deleted or changed since an earlier state and brings back single entries from it. Everything else stays as it is.	Toont wat er sinds een eerdere versie is verwijderd of gewijzigd en haalt er afzonderlijke items uit terug. Al het andere blijft zoals het is.
 Shows which folders the account sees and may edit.	Toont welke mappen het account ziet en mag bewerken.
 Shut down	Afsluiten
@@ -1889,6 +1894,7 @@ The database was changed in the meantime. Please reload.	De database is intussen
 The database was changed in the meantime. The new state is loaded, please make the change again.	De database is intussen gewijzigd. De nieuwe versie is geladen, breng de wijziging opnieuw aan.
 The database {} does not exist on this server.	De database {} bestaat niet op deze server.
 The database {} no longer exists on the server. The copy on this PC stays open read-only.	De database {} bestaat niet meer op de server. De kopie op deze pc blijft alleen-lezen geopend.
+The default browser has its own address bar.	De standaardbrowser heeft een eigen adresbalk.
 The devices then appear as a section of their own in the connection tree (View > RustDesk). The token only needs address book permission: Read-only, for the device list also devices: Read-only. Adding devices to an address book needs Read and write there. Only your account can see it.	De apparaten verschijnen dan als eigen sectie in de verbindingsstructuur (Beeld > RustDesk). Het token heeft alleen de adresboekmachtiging Read-only nodig, voor de apparatenlijst ook apparaten: Read-only. Om apparaten aan een adresboek toe te voegen is daar Read and write nodig. Alleen uw account kan het zien.
 The display name is missing.	De weergavenaam ontbreekt.
 The domain controller {} you entered does not answer (port 389). Is the name or IP correct, and is the connection to the company network (VPN) up?	De ingevoerde domeincontroller {} antwoordt niet (poort 389). Klopt de naam of het IP-adres, en is er verbinding met het bedrijfsnetwerk (VPN)?
@@ -1990,6 +1996,7 @@ The new user has not been created yet.	De nieuwe gebruiker is nog niet gemaakt.
 The open database is on a Remoteject server, so updates come from there. The address here applies to databases without a server and as long as the server does not provide updates yet.	De geopende database staat op een Remoteject-server, daarom komen updates daarvandaan. Het adres hier geldt voor databases zonder server en zolang de server nog geen updates levert.
 The own command line of this connection contains a password (-pw), so it does not start for readers.	De eigen opdrachtregel van deze verbinding bevat een wachtwoord (-pw) en start daarom niet voor lezers.
 The page did not respond (unreachable, certificate or blocked).	De pagina heeft niet gereageerd (onbereikbaar, certificaat of geblokkeerd).
+The page is not ready yet.	De pagina is nog niet gereed.
 The password comes from the credentials.	Het wachtwoord komt uit de aanmeldgegevens.
 The password follows when signing in.	Het wachtwoord volgt bij het aanmelden.
 The password is wrong.	Het wachtwoord is onjuist.
